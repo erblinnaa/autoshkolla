@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import MyLessons from '@/components/MyLessons';
 import { formatDayLabel, formatEndTime, formatTime } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/validation';
 
@@ -92,6 +93,7 @@ export default function InstructorPanel() {
     <>
       <div className="segmented" role="group">
         <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Kërkesat ({pending.length})</button>
+        <button aria-pressed={tab === 'lessons'} onClick={() => setTab('lessons')}>Orët e mia</button>
         <button aria-pressed={tab === 'new'} onClick={() => setTab('new')}>Orë e re</button>
         <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>Historiku</button>
       </div>
@@ -127,6 +129,8 @@ export default function InstructorPanel() {
           ))}
         </div>
       ))}
+
+      {tab === 'lessons' && <MyLessons />}
 
       {tab === 'new' && (
         <form className="card card-pad" onSubmit={createSlot}>
@@ -177,7 +181,7 @@ export default function InstructorPanel() {
                 <span>{formatDayLabel(b.starts_at)}</span>
               </div>
               <div className="grow slot-name truncate">{b.candidate_name}</div>
-              <span className={`pill pill-${b.status}`} style={{ marginRight: 8 }}>{STATUS_LABELS[b.status]}</span>
+              <span className={`pill ${b.has_report ? 'pill-konfirmuar' : `pill-${b.status}`}`} style={{ marginRight: 8 }}>{b.has_report ? 'Përfunduar' : STATUS_LABELS[b.status]}</span>
             </div>
           ))}
         </div>

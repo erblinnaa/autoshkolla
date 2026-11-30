@@ -1,6 +1,7 @@
 -- Autoshkolla – skema për Neon (PostgreSQL)
 -- Ekzekutoje në Neon SQL Editor.
 
+DROP TABLE IF EXISTS lesson_reports;
 DROP TABLE IF EXISTS favorite_instructors;
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS lesson_slots;
@@ -75,6 +76,32 @@ INSERT INTO lesson_slots (instructor_id, starts_at, duration_min, category, meet
   (2, (date_trunc('day', now() AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'Europe/Belgrade') + interval '1 day 11 hours', 45, 'B', 'Prishtinë – Sheshi Skënderbeu', 42.6600, 21.1620),
   (2, (date_trunc('day', now() AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'Europe/Belgrade') + interval '2 days 16 hours', 45, 'B', 'Prishtinë – AAB', 42.6480, 21.1380),
   (2, (date_trunc('day', now() AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'Europe/Belgrade') + interval '3 days 9 hours',  90, 'C', 'Prishtinë – AAB', 42.6480, 21.1380);
+
+-- ---------- Migrimi 003 (i përfshirë për instalime të reja) ----------
+-- 2) Ora e mbarimit + ndalimi i mbivendosjes për të njëjtin instruktor
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE lesson_slots ADD COLUMN ends_at TIMESTAMPTZ;
+UPDATE lesson_slots SET ends_at = starts_at + make_interval(mins => duration_min);
+ALTER TABLE lesson_slots ALTER COLUMN ends_at SET NOT NULL;
+ALTER TABLE lesson_slots ADD CONSTRAINT slots_end_after_start CHECK (ends_at > starts_at);
+ALTER TABLE lesson_slots ADD CONSTRAINT slots_no_overlap
+  EXCLUDE USING gist (instructor_id WITH =, tstzrange(starts_at, ends_at) WITH &&);
+
+-- 3) Raporti i orës praktike (një raport për rezervim)
+CREATE TABLE lesson_reports (
+  id             SERIAL PRIMARY KEY,
+  booking_id     INT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+  instructor_id  INT NOT NULL REFERENCES users(id),
+  candidate_id   INT NOT NULL REFERENCES users(id),
+  duration_min   INT NOT NULL CHECK (duration_min BETWEEN 10 AND 180),
+  skills         TEXT[] NOT NULL DEFAULT '{}',
+  rating         SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  notes          TEXT CHECK (char_length(notes) <= 1000),
+  to_improve     TEXT CHECK (char_length(to_improve) <= 500),
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX lesson_reports_candidate_idx ON lesson_reports (candidate_id);
+
 
 -- PAS HYRJES SË PARË: bëje veten instruktor për testim
 -- UPDATE users SET role = 'instruktor' WHERE email = 'EMAILI-YT';

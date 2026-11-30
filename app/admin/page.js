@@ -20,16 +20,12 @@ export default async function AdminPage() {
         (SELECT COUNT(*) FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
            WHERE b.status IN ('ne_pritje','konfirmuar') AND s.starts_at >= date_trunc('week', now()) AND s.starts_at < date_trunc('week', now()) + interval '7 days')::int AS week,
         (SELECT COUNT(*) FROM bookings WHERE status = 'ne_pritje')::int AS pending,
-        (SELECT COUNT(*) FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
-           WHERE b.status = 'konfirmuar' AND s.starts_at < now())::int AS done
+        (SELECT COUNT(*) FROM lesson_reports)::int AS done
     `,
     sql`
       SELECT u.id, u.name, u.email, u.role, u.created_at,
-        COUNT(b.id) FILTER (WHERE b.status = 'konfirmuar' AND s.starts_at < now())::int AS done
+        (SELECT COUNT(*) FROM lesson_reports r WHERE r.candidate_id = u.id)::int AS done
       FROM users u
-      LEFT JOIN bookings b ON b.candidate_id = u.id
-      LEFT JOIN lesson_slots s ON s.id = b.slot_id
-      GROUP BY u.id
       ORDER BY u.role, u.name
     `,
   ]);

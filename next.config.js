@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Treguesi i Next.js (vetëm në dev) mos ta mbulojë kartën e përdoruesit në sidebar
+  devIndicators: { position: 'bottom-right' },
   async headers() {
     return [
       {

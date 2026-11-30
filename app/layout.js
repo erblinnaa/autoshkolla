@@ -2,7 +2,7 @@ import './globals.css';
 import Link from 'next/link';
 import { Manrope } from 'next/font/google';
 import AuthButton from '@/components/AuthButton';
-import BottomNav from '@/components/BottomNav';
+import AppNav from '@/components/AppNav';
 import RegisterSW from '@/components/RegisterSW';
 import { getCurrentUser } from '@/lib/user';
 
@@ -19,7 +19,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#ffffff',
+  themeColor: '#F7F7F4',
 };
 
 export default async function RootLayout({ children }) {
@@ -27,7 +27,8 @@ export default async function RootLayout({ children }) {
 
   return (
     <html lang="sq" className={font.className}>
-      <body>
+      <body className={user ? `role-${user.role}` : 'role-guest'}>
+        <AppNav user={user ? { name: user.name, image: user.image, role: user.role } : null} />
         <header className="topbar">
           <Link href="/" className="brand" aria-label="Autoshkolla, ballina">
             <span className="brand-mark">A</span>
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }) {
 
         <main className="page">{children}</main>
 
-        <BottomNav role={user?.role} />
+        
         <RegisterSW />
       </body>
     </html>

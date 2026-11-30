@@ -28,7 +28,7 @@ export async function POST(request) {
   const slotId = parseId(body?.slotId);
   if (!slotId) return Response.json({ error: 'Ora nuk është e vlefshme.' }, { status: 400 });
 
-  const slots = await sql`SELECT id, starts_at FROM lesson_slots WHERE id = ${slotId}`;
+  const slots = await sql`SELECT id, starts_at, ends_at FROM lesson_slots WHERE id = ${slotId}`;
   const slot = slots[0];
   if (!slot) return Response.json({ error: 'Ora nuk ekziston.' }, { status: 404 });
   if (new Date(slot.starts_at) <= new Date()) {
@@ -55,10 +55,10 @@ export async function POST(request) {
     SELECT 1 FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
     WHERE b.candidate_id = ${user.id}
       AND b.status IN ('ne_pritje', 'konfirmuar')
-      AND s.starts_at = ${slot.starts_at}
+      AND tstzrange(s.starts_at, s.ends_at) && tstzrange(${slot.starts_at}::timestamptz, ${slot.ends_at}::timestamptz)
   `;
   if (clash.length) {
-    return Response.json({ error: 'Ke tashmë një rezervim në këtë kohë.' }, { status: 409 });
+    return Response.json({ error: 'Ke tashmë një orë që mbivendoset me këtë kohë.' }, { status: 409 });
   }
 
   try {

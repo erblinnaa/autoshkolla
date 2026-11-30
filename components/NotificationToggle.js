@@ -3,14 +3,23 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 
-export default function NotificationToggle() {
+const TEXT = {
+  granted: 'Njoftimet janë aktive në këtë pajisje.',
+  denied: 'Njoftimet janë të bllokuara. Mund t’i lejosh te cilësimet e shfletuesit.',
+  unsupported: 'Ky shfletues nuk i mbështet njoftimet. Në iPhone, shtoje aplikacionin në ekranin kryesor.',
+};
+
+export default function NotificationToggle({ showStatus = false }) {
   const [permission, setPermission] = useState('loading');
 
   useEffect(() => {
     setPermission('Notification' in window ? Notification.permission : 'unsupported');
   }, []);
 
-  if (permission !== 'default') return null;
+  if (permission === 'loading') return null;
+  if (permission !== 'default') {
+    return showStatus ? <div className="notice notice-neutral"><Icon name="bell" size={18} />{TEXT[permission]}</div> : null;
+  }
 
   return (
     <div className="notice">

@@ -111,3 +111,24 @@ test('CSV mbron nga formula dhe thonjëza', () => {
 test('admini demo nuk mund të ndryshojë rolet', () => {
   assert.equal(checkRoleChange({ id: 1, role: 'admin', is_demo: true }, 2, 'instruktor').httpStatus, 403);
 });
+
+import { checkSlotChange, validateReport } from '../lib/validation.js';
+const future = { instructor_id: 1, starts_at: '2026-12-05T09:00:00Z' };
+test('vetëm pronari ndryshon orën e vet, pa rezervim aktiv (Java 5)', () => {
+  assert.equal(checkSlotChange(future, instruktorA, false, NOW).ok, true);
+  assert.equal(checkSlotChange(future, instruktorB, false, NOW).httpStatus, 403);
+  assert.equal(checkSlotChange(future, instruktorA, true, NOW).httpStatus, 409);
+  assert.equal(checkSlotChange({ ...future, starts_at: '2026-11-30T09:00:00Z' }, instruktorA, false, NOW).httpStatus, 409);
+  assert.equal(checkSlotChange(future, null, false, NOW).httpStatus, 401);
+});
+test('raporti: vetëm instruktori i orës, ora e konfirmuar dhe e filluar', () => {
+  const b = { status: 'konfirmuar', instructor_id: 1, starts_at: '2026-12-01T08:00:00Z' };
+  const body = { durationMin: 45, rating: 4, skills: ['parkimi', 'qyteti'] };
+  assert.equal(validateReport(body, b, instruktorA, NOW).ok, true);
+  assert.equal(validateReport(body, b, instruktorB, NOW).httpStatus, 403);
+  assert.equal(validateReport(body, { ...b, status: 'ne_pritje' }, instruktorA, NOW).httpStatus, 409);
+  assert.equal(validateReport(body, { ...b, starts_at: '2026-12-09T08:00:00Z' }, instruktorA, NOW).httpStatus, 409);
+  assert.equal(validateReport({ ...body, rating: 9 }, b, instruktorA, NOW).httpStatus, 400);
+  assert.equal(validateReport({ ...body, skills: ['fluturim'] }, b, instruktorA, NOW).httpStatus, 400);
+  assert.equal(validateReport({ ...body, skills: [] }, b, instruktorA, NOW).httpStatus, 400);
+});

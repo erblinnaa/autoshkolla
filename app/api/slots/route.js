@@ -1,7 +1,7 @@
 import { sql, UNIQUE_VIOLATION } from '@/lib/db';
 import { getCurrentUser, isInstructor } from '@/lib/user';
 import { getUpcomingSlots } from '@/lib/queries';
-import { validateNewSlot } from '@/lib/validation';
+import { validateNewSlot, OVERLAP_VIOLATION } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,14 +27,15 @@ export async function POST(request) {
   const v = result.value;
   try {
     const rows = await sql`
-      INSERT INTO lesson_slots (instructor_id, starts_at, duration_min, category, meeting_point, lat, lng)
-      VALUES (${user.id}, ${v.startsAt}, ${v.durationMin}, ${v.category}, ${v.meetingPoint}, ${v.lat}, ${v.lng})
+      INSERT INTO lesson_slots (instructor_id, starts_at, ends_at, duration_min, category, meeting_point, lat, lng)
+      VALUES (${user.id}, ${v.startsAt}, ${v.startsAt}::timestamptz + make_interval(mins => ${v.durationMin}),
+              ${v.durationMin}, ${v.category}, ${v.meetingPoint}, ${v.lat}, ${v.lng})
       RETURNING id
     `;
     return Response.json({ id: rows[0].id }, { status: 201 });
   } catch (err) {
-    if (err.code === UNIQUE_VIOLATION) {
-      return Response.json({ error: 'Ke tashmë një orë në këtë kohë.' }, { status: 409 });
+    if (err.code === UNIQUE_VIOLATION || err.code === OVERLAP_VIOLATION) {
+      return Response.json({ error: 'Kjo orë mbivendoset me një orë tjetër tënden.' }, { status: 409 });
     }
     throw err;
   }

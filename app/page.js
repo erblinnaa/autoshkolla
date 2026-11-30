@@ -121,7 +121,7 @@ export default async function HomePage() {
             <strong className="tabular">{progress.done} / {progress.required}</strong>
           </div>
           <div className="progress" style={{ margin: '8px 0 4px' }}><div style={{ width: `${progress.percent}%` }} /></div>
-          <span className="small muted">{progress.upcoming} të planifikuara · {Math.round(progress.minutes / 60)} orë vozitje gjithsej</span>
+          <span className="small muted">{progress.upcoming} të planifikuara · {Math.round(progress.minutes / 60)} orë vozitje{progress.avg_rating ? ` · vlerësimi mesatar ${progress.avg_rating}/5` : ''}</span>
         </div>
         <TheoryProgress practicalDone={progress.done >= progress.required} />
       </div>

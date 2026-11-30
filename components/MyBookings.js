@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import NotificationToggle from '@/components/NotificationToggle';
 import { formatDateTime, formatDayLabel, formatEndTime, formatTime } from '@/lib/format';
-import { STATUS_LABELS, ACTIVE_STATUSES } from '@/lib/validation';
+import { STATUS_LABELS, ACTIVE_STATUSES, SKILLS } from '@/lib/validation';
 import { showNotification, findStatusChanges } from '@/lib/notify';
 
 const POLL_MS = 5000;
@@ -114,10 +114,21 @@ export default function MyBookings() {
                     {formatTime(b.starts_at)} – {formatEndTime(b.starts_at, b.duration_min)}
                   </div>
                 </div>
-                <span className={`pill pill-${b.status}`}>{STATUS_LABELS[b.status]}</span>
+                <span className={`pill ${b.rating ? 'pill-konfirmuar' : `pill-${b.status}`}`}>{b.rating ? 'Përfunduar' : STATUS_LABELS[b.status]}</span>
               </div>
               <div className="slot-meta" style={{ marginTop: 8 }}><Icon name="user" size={14} />{b.instructor_name}</div>
               <div className="slot-meta"><Icon name="pin" size={14} />{b.meeting_point}</div>
+              {b.rating && (
+                <div className="report-box">
+                  <div className="row" style={{ justifyContent: 'space-between' }}>
+                    <strong>Raporti i instruktorit</strong>
+                    <span className="tabular">{b.rating}/5 · {b.report_minutes} min</span>
+                  </div>
+                  <div className="small muted" style={{ marginTop: 4 }}>{(b.skills || []).map((k) => SKILLS[k] || k).join(' · ')}</div>
+                  {b.notes && <p style={{ marginTop: 6 }}>{b.notes}</p>}
+                  {b.to_improve && <p className="small" style={{ marginTop: 6 }}><strong>Për t’u përmirësuar:</strong> {b.to_improve}</p>}
+                </div>
+              )}
               {tab === 'upcoming' && !offline && (
                 <div className="row" style={{ marginTop: 10, justifyContent: 'flex-end' }}>
                   {confirmId === b.id ? (
