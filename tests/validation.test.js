@@ -10,7 +10,7 @@ const tjeterKandidat = { id: 11, role: 'kandidat' };
 const instruktorA = { id: 1, role: 'instruktor' };
 const instruktorB = { id: 2, role: 'instruktor' };
 const admin = { id: 99, role: 'admin' };
-const booking = { status: 'ne_pritje', candidate_id: 10, instructor_id: 1 };
+const booking = { status: 'ne_pritje', candidate_id: 10, instructor_id: 1, starts_at: '2026-12-05T09:00:00Z' };
 
 test('parseId pranon vetëm numra pozitivë të plotë', () => {
   assert.equal(parseId('5'), 5);
@@ -41,7 +41,7 @@ test('pika e takimit bosh refuzohet', () => {
 });
 
 test('instruktori i orës mund ta konfirmojë', () => {
-  const r = checkBookingAction(booking, 'konfirmo', instruktorA);
+  const r = checkBookingAction(booking, 'konfirmo', instruktorA, NOW);
   assert.deepEqual(r, { ok: true, newStatus: 'konfirmuar' });
 });
 
@@ -171,4 +171,30 @@ test('demo lejohet vetëm me DEMO_MODE + databazë demo, jo në produksion pa le
   assert.equal(demoAllowed({}), false);
   assert.equal(demoBlockedReason({}), null);
   assert.match(demoBlockedReason({ DEMO_MODE: 'true' }), /DATABASE_IS_DEMO/);
+});
+
+// ---------- 5B-2: rregullat e statusit ----------
+const fut = (status) => ({ status, candidate_id: 10, instructor_id: 1, starts_at: '2026-12-05T09:00:00Z' });
+const started = (status) => ({ ...fut(status), starts_at: '2026-12-01T09:30:00Z' });
+test('K2: kalimet e lejuara para fillimit', () => {
+  assert.equal(checkBookingAction(fut('ne_pritje'), 'konfirmo', instruktorA, NOW).newStatus, 'konfirmuar');
+  assert.equal(checkBookingAction(fut('ne_pritje'), 'refuzo', instruktorA, NOW).newStatus, 'refuzuar');
+  assert.equal(checkBookingAction(fut('ne_pritje'), 'anulo', kandidat, NOW).newStatus, 'anuluar');
+  assert.equal(checkBookingAction(fut('konfirmuar'), 'anulo', kandidat, NOW).newStatus, 'anuluar');
+});
+test('K2: asgjë nuk ndryshon pasi ora ka filluar', () => {
+  assert.equal(checkBookingAction(started('konfirmuar'), 'anulo', kandidat, new Date('2026-12-01T10:00:00Z')).httpStatus, 409);
+  assert.equal(checkBookingAction(started('ne_pritje'), 'konfirmo', instruktorA, new Date('2026-12-01T10:00:00Z')).httpStatus, 409);
+  assert.equal(checkBookingAction(started('ne_pritje'), 'refuzo', instruktorA, new Date('2026-12-01T10:00:00Z')).httpStatus, 409);
+});
+test('K2: statuset përfundimtare nuk ndryshojnë', () => {
+  for (const st of ['perfunduar', 'anuluar', 'refuzuar']) {
+    assert.equal(checkBookingAction(fut(st), 'anulo', kandidat, NOW).httpStatus, 409, st);
+    assert.equal(checkBookingAction(fut(st), 'konfirmo', instruktorA, NOW).httpStatus, 409, st);
+  }
+  assert.match(checkBookingAction(fut('perfunduar'), 'anulo', kandidat, NOW).error, /raport/);
+});
+test('K2: konfirmimi i një ore të konfirmuar refuzohet; pronësia kontrollohet para statusit', () => {
+  assert.equal(checkBookingAction(fut('konfirmuar'), 'konfirmo', instruktorA, NOW).httpStatus, 409);
+  assert.equal(checkBookingAction(fut('perfunduar'), 'anulo', tjeterKandidat, NOW).httpStatus, 403);
 });

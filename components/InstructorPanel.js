@@ -86,8 +86,8 @@ export default function InstructorPanel() {
     );
   }
 
-  const pending = bookings.filter((b) => b.status === 'ne_pritje');
-  const others = bookings.filter((b) => b.status !== 'ne_pritje');
+  const pending = bookings.filter((b) => b.status === 'ne_pritje' && new Date(b.starts_at) > new Date());
+  const others = bookings.filter((b) => !pending.includes(b));
 
   return (
     <>

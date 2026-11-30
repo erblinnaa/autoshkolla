@@ -1,6 +1,6 @@
 import { sql, UNIQUE_VIOLATION } from '@/lib/db';
 import { getCurrentUser } from '@/lib/user';
-import { parseId, validateReport } from '@/lib/validation';
+import { parseId, validateReport, REPORT_RULE_VIOLATION } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +29,7 @@ export async function POST(request, { params }) {
     return Response.json(row, { status: 201 });
   } catch (err) {
     if (err.code === UNIQUE_VIOLATION) return Response.json({ error: 'Kjo orë është regjistruar tashmë si e përfunduar.' }, { status: 409 });
+    if (err.code === REPORT_RULE_VIOLATION) return Response.json({ error: err.message }, { status: 409 });
     throw err;
   }
 }

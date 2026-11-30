@@ -90,7 +90,7 @@ export default async function HomePage() {
         UNION ALL
         SELECT b.status AS kind, b.updated_at AS at, s.starts_at, u.name AS who, NULL
         FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id JOIN users u ON u.id = s.instructor_id
-        WHERE b.candidate_id = ${user.id}
+        WHERE b.candidate_id = ${user.id} AND b.status <> 'perfunduar'
       ) x ORDER BY at DESC LIMIT 5`,
     sql`
       SELECT u.name, COUNT(*)::int AS lessons

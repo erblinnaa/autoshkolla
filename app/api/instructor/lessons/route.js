@@ -14,7 +14,7 @@ export async function GET() {
            b.id AS booking_id, b.status AS booking_status, c.name AS candidate_name,
            (r.id IS NOT NULL) AS has_report
     FROM lesson_slots s
-    LEFT JOIN bookings b ON b.slot_id = s.id AND b.status IN ('ne_pritje', 'konfirmuar')
+    LEFT JOIN bookings b ON b.slot_id = s.id AND b.status IN ('ne_pritje', 'konfirmuar', 'perfunduar')
     LEFT JOIN users c ON c.id = b.candidate_id
     LEFT JOIN lesson_reports r ON r.booking_id = b.id
     WHERE s.instructor_id = ${user.id} AND s.starts_at > now() - interval '7 days'

@@ -362,3 +362,4 @@ img.avatar { object-fit: cover; }
   background: var(--accent); color: #3a3214; font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
 }
 @media (min-width: 1024px) { .demo-banner { margin-left: 0; } }
+.pill-perfunduar { background: var(--ok-soft); color: var(--ok); }
