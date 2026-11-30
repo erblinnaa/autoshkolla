@@ -132,3 +132,29 @@ test('raporti: vetëm instruktori i orës, ora e konfirmuar dhe e filluar', () =
   assert.equal(validateReport({ ...body, skills: ['fluturim'] }, b, instruktorA, NOW).httpStatus, 400);
   assert.equal(validateReport({ ...body, skills: [] }, b, instruktorA, NOW).httpStatus, 400);
 });
+
+import { validateRegistration } from '../lib/validation.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+test('regjistrimi: emri, email-i dhe fjalëkalimi validohen', () => {
+  assert.equal(validateRegistration({ name: 'Ana Krasniqi', email: ' ANA@Mail.com ', password: 'sekret123' }).value.email, 'ana@mail.com');
+  assert.equal(validateRegistration({ name: 'A', email: 'ana@mail.com', password: 'sekret123' }).ok, false);
+  assert.equal(validateRegistration({ name: 'Ana K', email: 'ana@', password: 'sekret123' }).ok, false);
+  assert.equal(validateRegistration({ name: 'Ana K', email: 'ana@mail.com', password: 'shkurt1' }).ok, false);
+  assert.equal(validateRegistration({ name: 'Ana K', email: 'ana@mail.com', password: 'paNumer!!' }).ok, false);
+});
+test('fjalëkalimi ruhet i enkriptuar dhe verifikohet saktë', async () => {
+  const h = await hashPassword('sekret123');
+  assert.ok(h.startsWith('scrypt$') && !h.includes('sekret123'));
+  assert.equal(await verifyPassword('sekret123', h), true);
+  assert.equal(await verifyPassword('gabim123', h), false);
+  assert.equal(await verifyPassword('sekret123', null), false);
+});
+
+import { checkRequiredLessons } from '../lib/validation.js';
+test('vetëm admini (jo demo) cakton orët 1–60 të kandidatit', () => {
+  assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 15).value, 15);
+  assert.equal(checkRequiredLessons({ id: 1, role: 'instruktor' }, 15).httpStatus, 403);
+  assert.equal(checkRequiredLessons({ id: 1, role: 'admin', is_demo: true }, 15).httpStatus, 403);
+  assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 0).httpStatus, 400);
+  assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 99).httpStatus, 400);
+});

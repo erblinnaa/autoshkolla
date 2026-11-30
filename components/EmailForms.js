@@ -1,0 +1,36 @@
+'use client';
+
+import { useActionState } from 'react';
+import { loginWithEmail, register } from '@/lib/authActions';
+
+export function LoginForm({ callbackUrl }) {
+  const [state, action, pending] = useActionState(loginWithEmail, null);
+  return (
+    <form action={action} className="stack-10">
+      {state?.error && <div className="notice notice-error" style={{ margin: 0 }}>{state.error}</div>}
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
+      <label><span className="field-label">Email</span>
+        <input className="input" name="email" type="email" autoComplete="email" required /></label>
+      <label><span className="field-label">Fjalëkalimi</span>
+        <input className="input" name="password" type="password" autoComplete="current-password" required /></label>
+      <button className="btn btn-block" disabled={pending}>{pending ? 'Duke hyrë…' : 'Hyr'}</button>
+    </form>
+  );
+}
+
+export function RegisterForm() {
+  const [state, action, pending] = useActionState(register, null);
+  return (
+    <form action={action} className="stack-10">
+      {state?.error && <div className="notice notice-error" style={{ margin: 0 }}>{state.error}</div>}
+      <label><span className="field-label">Emri dhe mbiemri</span>
+        <input className="input" name="name" autoComplete="name" required minLength={3} maxLength={80} /></label>
+      <label><span className="field-label">Email</span>
+        <input className="input" name="email" type="email" autoComplete="email" required /></label>
+      <label><span className="field-label">Fjalëkalimi</span>
+        <input className="input" name="password" type="password" autoComplete="new-password" required minLength={8} />
+        <span className="small muted">Të paktën 8 shenja, me të paktën një numër.</span></label>
+      <button className="btn btn-block" disabled={pending}>{pending ? 'Duke krijuar…' : 'Krijo llogarinë'}</button>
+    </form>
+  );
+}

@@ -325,3 +325,34 @@ img.avatar { object-fit: cover; }
 .chip[aria-pressed='true'] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-ink); }
 .textarea { height: auto; min-height: 84px; padding: 10px 12px; resize: vertical; }
 .report-box { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+.auth-wrap { max-width: 400px; margin: 12px auto 0; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- Ballina e kandidatit ---------- */
+.home-grid { display: grid; gap: 12px; }
+.home-main, .home-side { display: grid; gap: 12px; align-content: start; }
+.card-title { font-size: 14px; font-weight: 700; color: var(--ink); margin: 0; }
+.lesson-track { display: grid; gap: 3px; margin: 14px 0 10px; }
+.lesson-track span { height: 10px; border-radius: 2px; background: var(--line); }
+.lesson-track .done { background: var(--brand); }
+.lesson-track .planned { background: repeating-linear-gradient(45deg, var(--brand-soft) 0 3px, #cfd8cf 3px 5px); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend i.done { background: var(--brand); }
+.legend i.planned { background: #cfd8cf; }
+.timeline { list-style: none; margin: 0; padding: 8px 16px 12px; }
+.timeline li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed var(--line); }
+.timeline li:last-child { border-bottom: 0; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--line-strong); transform: translateY(-1px); }
+.dot-raport, .dot-konfirmuar { background: var(--ok); }
+.dot-ne_pritje { background: var(--warn); }
+.dot-refuzuar { background: var(--danger); }
+.side-link-card { gap: 12px; font-weight: 600; font-size: 14px; }
+.side-link-card:hover { border-color: var(--line-strong); }
+@media (min-width: 1024px) {
+  .role-kandidat .page { max-width: 1000px; }
+  .home-grid { grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+  .home-main, .home-side { gap: 16px; }
+  .home-side { position: sticky; top: 24px; }
+}

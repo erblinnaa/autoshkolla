@@ -4,10 +4,20 @@ import { useState } from 'react';
 
 const ROLE_LABELS = { kandidat: 'Kandidat', instruktor: 'Instruktor', admin: 'Admin' };
 
-export default function AdminUsers({ users: initial, currentId, required, readOnly }) {
+export default function AdminUsers({ users: initial, currentId, packages, readOnly }) {
   const [users, setUsers] = useState(initial);
   const [filter, setFilter] = useState('kandidat');
   const [error, setError] = useState('');
+
+  async function changeRequired(id, requiredLessons) {
+    setError('');
+    const prev = users;
+    setUsers((list) => list.map((u) => (u.id === id ? { ...u, required_lessons: requiredLessons } : u)));
+    const res = await fetch(`/api/admin/users/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requiredLessons }),
+    }).catch(() => null);
+    if (!res?.ok) { setUsers(prev); setError((await res?.json().catch(() => null))?.error || 'Ndryshimi nuk u ruajt.'); }
+  }
 
   async function changeRole(id, role) {
     setError('');
@@ -47,9 +57,17 @@ export default function AdminUsers({ users: initial, currentId, required, readOn
                 {u.role === 'kandidat' && (
                   <div className="row small" style={{ marginTop: 6, gap: 8 }}>
                     <div className="progress grow" style={{ margin: 0 }}>
-                      <div style={{ width: `${Math.min(100, (u.done / required) * 100)}%` }} />
+                      <div style={{ width: `${Math.min(100, (u.done / u.required_lessons) * 100)}%` }} />
                     </div>
-                    <span className="muted tabular">{u.done}/{required}</span>
+                    <span className="muted tabular">{u.done}/</span>
+                    <select
+                      className="input" style={{ width: 'auto', height: 30, fontSize: 13, padding: '0 6px' }}
+                      value={u.required_lessons} disabled={readOnly}
+                      onChange={(e) => changeRequired(u.id, Number(e.target.value))}
+                      aria-label={`Orët e paketës për ${u.name}`}
+                    >
+                      {[...new Set([...packages, u.required_lessons])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} orë</option>)}
+                    </select>
                   </div>
                 )}
               </div>

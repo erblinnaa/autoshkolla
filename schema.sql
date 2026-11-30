@@ -12,6 +12,8 @@ CREATE TABLE users (
   id          SERIAL PRIMARY KEY,
   auth_id     TEXT UNIQUE NOT NULL,
   image       TEXT,
+  password_hash TEXT,
+  required_lessons SMALLINT NOT NULL DEFAULT 20 CHECK (required_lessons BETWEEN 1 AND 60),
   name        TEXT NOT NULL,
   email       TEXT,
   role        TEXT NOT NULL DEFAULT 'kandidat'

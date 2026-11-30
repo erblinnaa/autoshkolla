@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { sql } from '@/lib/db';
 import { getCurrentUser } from '@/lib/user';
-import { REQUIRED_LESSONS } from '@/lib/progress';
+import { LESSON_PACKAGES } from '@/lib/progress';
 import { formatLongDate } from '@/lib/format';
 import AdminUsers from '@/components/AdminUsers';
 import Icon from '@/components/Icon';
@@ -23,7 +23,7 @@ export default async function AdminPage() {
         (SELECT COUNT(*) FROM lesson_reports)::int AS done
     `,
     sql`
-      SELECT u.id, u.name, u.email, u.role, u.created_at,
+      SELECT u.id, u.name, u.email, u.role, u.created_at, u.required_lessons,
         (SELECT COUNT(*) FROM lesson_reports r WHERE r.candidate_id = u.id)::int AS done
       FROM users u
       ORDER BY u.role, u.name
@@ -57,7 +57,7 @@ export default async function AdminPage() {
           <Icon name="bookings" size={16} /> Eksporto CSV
         </a>}
       </div>
-      <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} readOnly={user.is_demo} currentId={user.id} required={REQUIRED_LESSONS} />
+      <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} readOnly={user.is_demo} currentId={user.id} packages={LESSON_PACKAGES} />
     </>
   );
 }

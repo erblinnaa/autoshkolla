@@ -16,7 +16,7 @@ export default function TheoryProgress({ practicalDone }) {
   const ready = theoryOk && practicalDone;
 
   return (
-    <div className="card-pad">
+    <div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span className="small muted">Simulimi i provimit teorik</span>
         <strong className="tabular">{exam === null ? '—' : `${exam}%`}</strong>

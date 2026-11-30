@@ -3,6 +3,8 @@ import GitHub from 'next-auth/providers/github';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
 import { sql } from '@/lib/db';
+import { verifyPassword } from '@/lib/password';
+import { normalizeEmail } from '@/lib/validation';
 
 // Llogaritë demo (për Demo Day dhe testet E2E).
 // Aktivizohen VETËM kur DEMO_MODE=true në .env.local / Vercel.
@@ -16,6 +18,21 @@ const demoEnabled = process.env.DEMO_MODE === 'true';
 const providers = [];
 if (process.env.AUTH_GOOGLE_ID) providers.push(Google);
 if (process.env.AUTH_GITHUB_ID) providers.push(GitHub);
+// Hyrja me email dhe fjalëkalim (llogaritë krijohen te /regjistrohu)
+providers.push(
+  Credentials({
+    id: 'email',
+    name: 'Email',
+    credentials: { email: {}, password: {} },
+    async authorize({ email, password }) {
+      const e = normalizeEmail(email);
+      if (!e || !password) return null;
+      const [u] = await sql`SELECT name, email, password_hash FROM users WHERE auth_id = ${'email:' + e}`;
+      if (!u || !(await verifyPassword(String(password), u.password_hash))) return null;
+      return { id: e, name: u.name, email: u.email };
+    },
+  }),
+);
 if (demoEnabled) {
   providers.push(
     Credentials({
@@ -28,6 +45,7 @@ if (demoEnabled) {
 }
 
 export const loginOptions = {
+  email: true,
   google: Boolean(process.env.AUTH_GOOGLE_ID),
   github: Boolean(process.env.AUTH_GITHUB_ID),
   demo: demoEnabled,

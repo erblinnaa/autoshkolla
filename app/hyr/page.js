@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { signIn, loginOptions, DEMO_ACCOUNTS } from '@/auth';
 import { getCurrentUser } from '@/lib/user';
 import Icon from '@/components/Icon';
+import Link from 'next/link';
+import { LoginForm } from '@/components/EmailForms';
 
 export const metadata = { title: 'Hyr – Autoshkolla' };
 export const dynamic = 'force-dynamic';
@@ -35,15 +37,18 @@ export default async function LoginPage({ searchParams }) {
   };
 
   return (
-    <div style={{ maxWidth: 380, margin: '24px auto 0' }}>
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <span className="brand-mark" style={{ width: 48, height: 48, fontSize: 22, borderRadius: 12, margin: '0 auto 16px' }}>A</span>
-        <h1 className="title">Mirë se vjen</h1>
-        <p className="subtitle">Hyr për të rezervuar orët e vozitjes.</p>
-      </div>
+    <div className="auth-wrap">
+      <h1 className="title">Hyr në llogari</h1>
+      <p className="subtitle" style={{ marginBottom: 20 }}>Rezervo orët, ndiq progresin dhe ushtro teorinë.</p>
 
       {error && <div className="notice notice-error">Hyrja nuk u krye. Provo përsëri.</div>}
 
+      <div className="card card-pad"><LoginForm callbackUrl={callbackUrl} /></div>
+      <p className="small muted" style={{ textAlign: 'center', margin: '14px 0 18px' }}>
+        Kandidat i ri? <Link className="link" href="/regjistrohu">Krijo llogari</Link>
+      </p>
+
+      {(loginOptions.google || loginOptions.github) && <div className="divider"><span>ose</span></div>}
       <div className="stack-10">
         {loginOptions.google && (
           <form action={go('google')}>
