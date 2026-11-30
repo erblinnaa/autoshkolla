@@ -186,5 +186,31 @@ CREATE TRIGGER lesson_reports_complete
   FOR EACH ROW EXECUTE FUNCTION lesson_report_complete();
 
 
+-- ---------- Migrimi 007 (i përfshirë për instalime të reja) ----------
+CREATE OR REPLACE FUNCTION enforce_max_active_bookings() RETURNS trigger AS $$
+DECLARE active_count int;
+BEGIN
+  IF NEW.status NOT IN ('ne_pritje', 'konfirmuar') THEN RETURN NEW; END IF;
+
+  PERFORM 1 FROM users WHERE id = NEW.candidate_id FOR UPDATE;
+
+  SELECT count(*) INTO active_count
+  FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
+  WHERE b.candidate_id = NEW.candidate_id
+    AND b.status IN ('ne_pritje', 'konfirmuar')
+    AND s.starts_at > now();
+
+  IF active_count >= 3 THEN
+    RAISE EXCEPTION 'Mund të kesh maksimum 3 rezervime aktive.' USING ERRCODE = 'P0004';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS bookings_max_active ON bookings;
+CREATE TRIGGER bookings_max_active
+  BEFORE INSERT ON bookings
+  FOR EACH ROW EXECUTE FUNCTION enforce_max_active_bookings();
+
+
 -- PAS HYRJES SË PARË: bëje veten instruktor për testim
 -- UPDATE users SET role = 'instruktor' WHERE email = 'EMAILI-YT';

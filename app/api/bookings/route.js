@@ -1,7 +1,7 @@
 import { sql, UNIQUE_VIOLATION } from '@/lib/db';
 import { getCurrentUser, isInstructor } from '@/lib/user';
 import { getCandidateBookings, getInstructorBookings } from '@/lib/queries';
-import { parseId, MAX_ACTIVE_BOOKINGS } from '@/lib/validation';
+import { parseId, MAX_ACTIVE_BOOKINGS, MAX_BOOKINGS_VIOLATION } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +35,8 @@ export async function POST(request) {
     return Response.json({ error: 'Kjo orë ka kaluar.' }, { status: 400 });
   }
 
-  // Kufiri: maksimum 3 rezervime aktive në të ardhmen
+  // Kufiri: maksimum 3 rezervime aktive në të ardhmen.
+  // Ky kontroll jep mesazh të shpejtë; garancia (edhe me kërkesa paralele) është trigger-i i migrimit 007.
   const [{ count }] = await sql`
     SELECT COUNT(*)::int AS count
     FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
@@ -69,6 +70,9 @@ export async function POST(request) {
     `;
     return Response.json(rows[0], { status: 201 });
   } catch (err) {
+    if (err.code === MAX_BOOKINGS_VIOLATION) {
+      return Response.json({ error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.` }, { status: 409 });
+    }
     // UNIQUE INDEX one_active_booking_per_slot → dikush tjetër e mori
     if (err.code === UNIQUE_VIOLATION) {
       return Response.json(
