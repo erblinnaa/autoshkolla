@@ -1,0 +1,81 @@
+import { sql, UNIQUE_VIOLATION } from '@/lib/db';
+import { getCurrentUser, isInstructor } from '@/lib/user';
+import { getCandidateBookings, getInstructorBookings } from '@/lib/queries';
+import { parseId, MAX_ACTIVE_BOOKINGS } from '@/lib/validation';
+
+export const dynamic = 'force-dynamic';
+
+// GET /api/bookings – rezervimet e mia (kandidati) ose në orët e mia (instruktori)
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: 'Duhet të hysh në llogari.' }, { status: 401 });
+
+  const rows = isInstructor(user)
+    ? await getInstructorBookings(user.id)
+    : await getCandidateBookings(user.id);
+  return Response.json(rows, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+// POST /api/bookings { slotId } – kandidati rezervon një orë
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: 'Duhet të hysh në llogari.' }, { status: 401 });
+  if (user.role !== 'kandidat') {
+    return Response.json({ error: 'Vetëm kandidatët mund të rezervojnë.' }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const slotId = parseId(body?.slotId);
+  if (!slotId) return Response.json({ error: 'Ora nuk është e vlefshme.' }, { status: 400 });
+
+  const slots = await sql`SELECT id, starts_at FROM lesson_slots WHERE id = ${slotId}`;
+  const slot = slots[0];
+  if (!slot) return Response.json({ error: 'Ora nuk ekziston.' }, { status: 404 });
+  if (new Date(slot.starts_at) <= new Date()) {
+    return Response.json({ error: 'Kjo orë ka kaluar.' }, { status: 400 });
+  }
+
+  // Kufiri: maksimum 3 rezervime aktive në të ardhmen
+  const [{ count }] = await sql`
+    SELECT COUNT(*)::int AS count
+    FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
+    WHERE b.candidate_id = ${user.id}
+      AND b.status IN ('ne_pritje', 'konfirmuar')
+      AND s.starts_at > now()
+  `;
+  if (count >= MAX_ACTIVE_BOOKINGS) {
+    return Response.json(
+      { error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.` },
+      { status: 409 },
+    );
+  }
+
+  // Kandidati nuk mund të jetë në dy vetura në të njëjtën kohë
+  const clash = await sql`
+    SELECT 1 FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
+    WHERE b.candidate_id = ${user.id}
+      AND b.status IN ('ne_pritje', 'konfirmuar')
+      AND s.starts_at = ${slot.starts_at}
+  `;
+  if (clash.length) {
+    return Response.json({ error: 'Ke tashmë një rezervim në këtë kohë.' }, { status: 409 });
+  }
+
+  try {
+    const rows = await sql`
+      INSERT INTO bookings (slot_id, candidate_id)
+      VALUES (${slotId}, ${user.id})
+      RETURNING id, status
+    `;
+    return Response.json(rows[0], { status: 201 });
+  } catch (err) {
+    // UNIQUE INDEX one_active_booking_per_slot → dikush tjetër e mori
+    if (err.code === UNIQUE_VIOLATION) {
+      return Response.json(
+        { error: 'Kjo orë sapo u rezervua nga dikush tjetër. Zgjidh një tjetër.' },
+        { status: 409 },
+      );
+    }
+    throw err;
+  }
+}

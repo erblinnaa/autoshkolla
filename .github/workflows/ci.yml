@@ -1,0 +1,23 @@
+# Java 14: CI – testet ekzekutohen automatikisht në çdo push
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          # Vlera të rreme vetëm që build-i të kalojë; databaza nuk preket gjatë build-it
+          DATABASE_URL: postgresql://user:pass@localhost/db
+          AUTH_SECRET: ci-secret-not-real

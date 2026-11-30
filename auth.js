@@ -1,0 +1,66 @@
+import NextAuth from 'next-auth';
+import GitHub from 'next-auth/providers/github';
+import Google from 'next-auth/providers/google';
+import Credentials from 'next-auth/providers/credentials';
+import { sql } from '@/lib/db';
+
+// Llogaritë demo (për Demo Day dhe testet E2E).
+// Aktivizohen VETËM kur DEMO_MODE=true në .env.local / Vercel.
+export const DEMO_ACCOUNTS = {
+  kandidat: { id: 'kandidat-1', name: 'Blerta Hoxha', role: 'kandidat' },
+  instruktor: { id: 'instruktor-1', name: 'Arben Gashi', role: 'instruktor' },
+  admin: { id: 'admin-1', name: 'Pronari i autoshkollës', role: 'admin' },
+};
+const demoEnabled = process.env.DEMO_MODE === 'true';
+
+const providers = [];
+if (process.env.AUTH_GOOGLE_ID) providers.push(Google);
+if (process.env.AUTH_GITHUB_ID) providers.push(GitHub);
+if (demoEnabled) {
+  providers.push(
+    Credentials({
+      id: 'demo',
+      name: 'Demo',
+      credentials: { role: {} },
+      authorize: ({ role }) => DEMO_ACCOUNTS[role] ?? null,
+    }),
+  );
+}
+
+export const loginOptions = {
+  google: Boolean(process.env.AUTH_GOOGLE_ID),
+  github: Boolean(process.env.AUTH_GITHUB_ID),
+  demo: demoEnabled,
+};
+
+const authId = (account) => `${account.provider}:${account.providerAccountId}`;
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  providers,
+  pages: { signIn: '/hyr' },
+  session: { strategy: 'jwt' },
+  callbacks: {
+    async signIn({ account, user, profile }) {
+      if (!account?.providerAccountId) return false;
+      const isDemo = account.provider === 'demo';
+      const role = isDemo ? user.role : 'kandidat';
+      await sql`
+        INSERT INTO users (auth_id, name, email, image, role)
+        VALUES (${authId(account)}, ${user.name || profile?.login || user.email}, ${user.email ?? null}, ${user.image ?? null}, ${role})
+        ON CONFLICT (auth_id) DO UPDATE SET
+          name = EXCLUDED.name,
+          image = EXCLUDED.image,
+          role = CASE WHEN ${isDemo} THEN EXCLUDED.role ELSE users.role END
+      `;
+      return true;
+    },
+    async jwt({ token, account }) {
+      if (account) token.authId = authId(account);
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user) session.user.authId = token.authId;
+      return session;
+    },
+  },
+});

@@ -1,0 +1,46 @@
+import './globals.css';
+import Link from 'next/link';
+import { Manrope } from 'next/font/google';
+import AuthButton from '@/components/AuthButton';
+import BottomNav from '@/components/BottomNav';
+import RegisterSW from '@/components/RegisterSW';
+import { getCurrentUser } from '@/lib/user';
+
+const font = Manrope({ subsets: ['latin', 'latin-ext'], display: 'swap' });
+
+export const metadata = {
+  title: 'Autoshkolla',
+  description: 'Rezervo orët e vozitjes dhe përgatitu për provimin teorik.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'Autoshkolla', statusBarStyle: 'default' },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#ffffff',
+};
+
+export default async function RootLayout({ children }) {
+  const user = await getCurrentUser().catch(() => null);
+
+  return (
+    <html lang="sq" className={font.className}>
+      <body>
+        <header className="topbar">
+          <Link href="/" className="brand" aria-label="Autoshkolla, ballina">
+            <span className="brand-mark">A</span>
+            <span className="brand-name">Autoshkolla</span>
+          </Link>
+          <AuthButton user={user} />
+        </header>
+
+        <main className="page">{children}</main>
+
+        <BottomNav role={user?.role} />
+        <RegisterSW />
+      </body>
+    </html>
+  );
+}

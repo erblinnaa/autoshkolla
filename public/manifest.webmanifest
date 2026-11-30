@@ -1,0 +1,16 @@
+{
+  "name": "Autoshkolla",
+  "short_name": "Autoshkolla",
+  "description": "Rezervo orët e vozitjes dhe ushtro testet teorike.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0b3d91",
+  "lang": "sq",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

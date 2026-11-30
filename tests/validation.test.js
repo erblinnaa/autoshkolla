@@ -1,0 +1,113 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseId, validateNewSlot, checkBookingAction } from '../lib/validation.js';
+import { distanceKm } from '../lib/geo.js';
+import { findStatusChanges } from '../lib/notify.js';
+
+const NOW = new Date('2026-12-01T10:00:00Z');
+const kandidat = { id: 10, role: 'kandidat' };
+const tjeterKandidat = { id: 11, role: 'kandidat' };
+const instruktorA = { id: 1, role: 'instruktor' };
+const instruktorB = { id: 2, role: 'instruktor' };
+const admin = { id: 99, role: 'admin' };
+const booking = { status: 'ne_pritje', candidate_id: 10, instructor_id: 1 };
+
+test('parseId pranon vetëm numra pozitivë të plotë', () => {
+  assert.equal(parseId('5'), 5);
+  assert.equal(parseId(0), null);
+  assert.equal(parseId('-3'), null);
+  assert.equal(parseId('2.5'), null);
+  assert.equal(parseId("1; DROP TABLE users"), null);
+});
+
+test('ora e re në të ardhmen është e vlefshme', () => {
+  const r = validateNewSlot({ startsAt: '2026-12-02T09:00:00Z', durationMin: 45, category: 'b', meetingPoint: 'Fushë Kosovë' }, NOW);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.category, 'B');
+});
+
+test('ora në të kaluarën refuzohet', () => {
+  const r = validateNewSlot({ startsAt: '2026-11-30T09:00:00Z', meetingPoint: 'AAB' }, NOW);
+  assert.equal(r.ok, false);
+});
+
+test('kohëzgjatja jashtë 30–120 refuzohet', () => {
+  assert.equal(validateNewSlot({ startsAt: '2026-12-02T09:00:00Z', durationMin: 10, meetingPoint: 'AAB' }, NOW).ok, false);
+  assert.equal(validateNewSlot({ startsAt: '2026-12-02T09:00:00Z', durationMin: 500, meetingPoint: 'AAB' }, NOW).ok, false);
+});
+
+test('pika e takimit bosh refuzohet', () => {
+  assert.equal(validateNewSlot({ startsAt: '2026-12-02T09:00:00Z', meetingPoint: '  ' }, NOW).ok, false);
+});
+
+test('instruktori i orës mund ta konfirmojë', () => {
+  const r = checkBookingAction(booking, 'konfirmo', instruktorA);
+  assert.deepEqual(r, { ok: true, newStatus: 'konfirmuar' });
+});
+
+test('instruktori tjetër NUK mund ta konfirmojë (403)', () => {
+  assert.equal(checkBookingAction(booking, 'konfirmo', instruktorB).httpStatus, 403);
+});
+
+test('kandidati NUK mund ta konfirmojë rezervimin e vet (403)', () => {
+  assert.equal(checkBookingAction(booking, 'konfirmo', kandidat).httpStatus, 403);
+});
+
+test('admini mund ta refuzojë', () => {
+  assert.equal(checkBookingAction(booking, 'refuzo', admin).newStatus, 'refuzuar');
+});
+
+test('vetëm pronari e anulon rezervimin', () => {
+  assert.equal(checkBookingAction(booking, 'anulo', kandidat).newStatus, 'anuluar');
+  assert.equal(checkBookingAction(booking, 'anulo', tjeterKandidat).httpStatus, 403);
+});
+
+test('rezervimi i refuzuar nuk mund të konfirmohet më (409)', () => {
+  const refused = { ...booking, status: 'refuzuar' };
+  assert.equal(checkBookingAction(refused, 'konfirmo', instruktorA).httpStatus, 409);
+  assert.equal(checkBookingAction(refused, 'anulo', kandidat).httpStatus, 409);
+});
+
+test('pa login → 401, veprim i panjohur → 400', () => {
+  assert.equal(checkBookingAction(booking, 'konfirmo', null).httpStatus, 401);
+  assert.equal(checkBookingAction(booking, 'fshij', kandidat).httpStatus, 400);
+});
+
+test('distanca Fushë Kosovë – Prishtinë është rreth 6–8 km', () => {
+  const km = distanceKm(42.637, 21.093, 42.66, 21.162);
+  assert.ok(km > 5 && km < 9, `u mor ${km}`);
+});
+
+test('gjen ndryshimet e statusit për njoftime', () => {
+  const old = [{ id: 1, status: 'ne_pritje' }, { id: 2, status: 'ne_pritje' }];
+  const next = [{ id: 1, status: 'konfirmuar' }, { id: 2, status: 'ne_pritje' }, { id: 3, status: 'ne_pritje' }];
+  const changes = findStatusChanges(old, next);
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0].to, 'konfirmuar');
+  assert.equal(findStatusChanges(null, next).length, 0);
+});
+
+import { formatTime, formatDate, formatDayLabel } from '../lib/format.js';
+test('datat formatohen në shqip sipas orës së Kosovës', () => {
+  assert.equal(formatTime('2026-12-01T08:00:00Z'), '09:00');
+  assert.equal(formatDate('2026-12-01T08:00:00Z'), 'E martë, 1 dhj');
+  assert.equal(formatDayLabel('2026-12-01T08:00:00Z', new Date('2026-12-01T06:00:00Z')), 'Sot');
+  assert.equal(formatDayLabel('2026-12-02T08:00:00Z', new Date('2026-12-01T06:00:00Z')), 'Nesër');
+});
+
+import { checkRoleChange, csvCell } from '../lib/validation.js';
+test('vetëm admini ndryshon rolet, jo rolin e vet', () => {
+  assert.equal(checkRoleChange({ id: 1, role: 'instruktor' }, 2, 'admin').httpStatus, 403);
+  assert.equal(checkRoleChange({ id: 1, role: 'admin' }, 1, 'kandidat').httpStatus, 409);
+  assert.equal(checkRoleChange({ id: 1, role: 'admin' }, 2, 'shef').httpStatus, 400);
+  assert.equal(checkRoleChange({ id: 1, role: 'admin' }, 2, 'instruktor').ok, true);
+});
+test('CSV mbron nga formula dhe thonjëza', () => {
+  assert.equal(csvCell('=SUM(A1)'), "'=SUM(A1)");
+  assert.equal(csvCell('Ana, "B"'), '"Ana, ""B"""');
+  assert.equal(csvCell(null), '');
+});
+
+test('admini demo nuk mund të ndryshojë rolet', () => {
+  assert.equal(checkRoleChange({ id: 1, role: 'admin', is_demo: true }, 2, 'instruktor').httpStatus, 403);
+});
