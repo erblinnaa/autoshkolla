@@ -5,6 +5,7 @@ import AuthButton from '@/components/AuthButton';
 import AppNav from '@/components/AppNav';
 import RegisterSW from '@/components/RegisterSW';
 import { getCurrentUser } from '@/lib/user';
+import { loginOptions } from '@/auth';
 
 const font = Manrope({ subsets: ['latin', 'latin-ext'], display: 'swap' });
 
@@ -28,6 +29,9 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="sq" className={font.className}>
       <body className={user ? `role-${user.role}` : 'role-guest'}>
+        {loginOptions.demo && (
+          <div className="demo-banner" role="status">Modalitet demo · të dhënat janë fiktive</div>
+        )}
         <AppNav user={user ? { name: user.name, image: user.image, role: user.role } : null} />
         <header className="topbar">
           <Link href="/" className="brand" aria-label="Autoshkolla, ballina">

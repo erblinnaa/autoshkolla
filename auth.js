@@ -5,15 +5,18 @@ import Credentials from 'next-auth/providers/credentials';
 import { sql } from '@/lib/db';
 import { verifyPassword } from '@/lib/password';
 import { normalizeEmail } from '@/lib/validation';
+import { demoAllowed, demoBlockedReason } from '@/lib/demo';
 
 // Llogaritë demo (për Demo Day dhe testet E2E).
-// Aktivizohen VETËM kur DEMO_MODE=true në .env.local / Vercel.
+// Aktivizohen vetëm në databazën demo – shih lib/demo.js.
 export const DEMO_ACCOUNTS = {
   kandidat: { id: 'kandidat-1', name: 'Blerta Hoxha', role: 'kandidat' },
   instruktor: { id: 'instruktor-1', name: 'Arben Gashi', role: 'instruktor' },
   admin: { id: 'admin-1', name: 'Pronari i autoshkollës', role: 'admin' },
 };
-const demoEnabled = process.env.DEMO_MODE === 'true';
+const demoEnabled = demoAllowed();
+const blocked = demoBlockedReason();
+if (blocked) console.warn(`[demo] ${blocked}`);
 
 const providers = [];
 if (process.env.AUTH_GOOGLE_ID) providers.push(Google);

@@ -158,3 +158,17 @@ test('vetëm admini (jo demo) cakton orët 1–60 të kandidatit', () => {
   assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 0).httpStatus, 400);
   assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 99).httpStatus, 400);
 });
+
+import { demoAllowed, demoBlockedReason } from '../lib/demo.js';
+test('demo lejohet vetëm me DEMO_MODE + databazë demo, jo në produksion pa leje', () => {
+  const ok = { DEMO_MODE: 'true', DATABASE_IS_DEMO: 'true' };
+  assert.equal(demoAllowed(ok), true);
+  assert.equal(demoAllowed({ DEMO_MODE: 'true' }), false, 'pa flamurin e databazës demo');
+  assert.equal(demoAllowed({ DATABASE_IS_DEMO: 'true' }), false, 'pa DEMO_MODE');
+  assert.equal(demoAllowed({ ...ok, VERCEL_ENV: 'production' }), false, 'produksioni pa leje');
+  assert.equal(demoAllowed({ ...ok, VERCEL_ENV: 'production', ALLOW_DEMO_IN_PRODUCTION: 'true' }), true);
+  assert.equal(demoAllowed({ ...ok, VERCEL_ENV: 'preview' }), true);
+  assert.equal(demoAllowed({}), false);
+  assert.equal(demoBlockedReason({}), null);
+  assert.match(demoBlockedReason({ DEMO_MODE: 'true' }), /DATABASE_IS_DEMO/);
+});

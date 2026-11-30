@@ -356,3 +356,9 @@ img.avatar { object-fit: cover; }
   .home-main, .home-side { gap: 16px; }
   .home-side { position: sticky; top: 24px; }
 }
+.demo-banner {
+  position: sticky; top: 0; z-index: 30;
+  padding: 6px 12px; text-align: center;
+  background: var(--accent); color: #3a3214; font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+}
+@media (min-width: 1024px) { .demo-banner { margin-left: 0; } }
