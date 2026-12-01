@@ -1,6 +1,7 @@
 -- Autoshkolla – skema për Neon (PostgreSQL)
 -- Ekzekutoje në Neon SQL Editor.
 
+DROP TABLE IF EXISTS rate_limits;
 DROP TABLE IF EXISTS lesson_reports;
 DROP TABLE IF EXISTS favorite_instructors;
 DROP TABLE IF EXISTS bookings;
@@ -210,6 +211,16 @@ DROP TRIGGER IF EXISTS bookings_max_active ON bookings;
 CREATE TRIGGER bookings_max_active
   BEFORE INSERT ON bookings
   FOR EACH ROW EXECUTE FUNCTION enforce_max_active_bookings();
+
+
+-- ---------- Migrimi 008 (i përfshirë për instalime të reja) ----------
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key           TEXT NOT NULL,
+  window_start  TIMESTAMPTZ NOT NULL,
+  hits          INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (key, window_start)
+);
+CREATE INDEX IF NOT EXISTS rate_limits_window_idx ON rate_limits (window_start);
 
 
 -- PAS HYRJES SË PARË: bëje veten instruktor për testim

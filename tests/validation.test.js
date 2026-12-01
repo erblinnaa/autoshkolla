@@ -198,3 +198,19 @@ test('K2: konfirmimi i një ore të konfirmuar refuzohet; pronësia kontrollohet
   assert.equal(checkBookingAction(fut('konfirmuar'), 'konfirmo', instruktorA, NOW).httpStatus, 409);
   assert.equal(checkBookingAction(fut('perfunduar'), 'anulo', tjeterKandidat, NOW).httpStatus, 403);
 });
+
+// ---------- 5B-4: rate limiting ----------
+import { windowStart, isAllowed, retryAfterSeconds, clientIpFrom, LIMITS } from '../lib/ratelimitCore.js';
+test('K1: dritarja kohore dhe vendimi', () => {
+  const t = new Date('2026-12-01T10:07:30Z');
+  assert.equal(windowStart(t, 900).toISOString(), '2026-12-01T10:00:00.000Z');
+  assert.equal(retryAfterSeconds(t, 900), 450);
+  assert.equal(isAllowed(5, LIMITS['login-email'].max), true);
+  assert.equal(isAllowed(6, LIMITS['login-email'].max), false);
+});
+test('K1: IP-ja besohet vetëm në Vercel; jashtë saj header-i injorohet', () => {
+  const h = new Map([['x-forwarded-for', '203.0.113.7, 10.0.0.1']]);
+  assert.equal(clientIpFrom(h, { VERCEL: '1' }), '203.0.113.7');
+  assert.equal(clientIpFrom(h, {}), 'local', 'header i falsifikuar lokalisht nuk përdoret');
+  assert.equal(clientIpFrom(new Map(), { VERCEL: '1' }), 'unknown');
+});

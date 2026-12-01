@@ -2,6 +2,7 @@ import { sql, UNIQUE_VIOLATION } from '@/lib/db';
 import { getCurrentUser, isInstructor } from '@/lib/user';
 import { getCandidateBookings, getInstructorBookings } from '@/lib/queries';
 import { parseId, MAX_ACTIVE_BOOKINGS, MAX_BOOKINGS_VIOLATION } from '@/lib/validation';
+import { hit, tooManyResponse } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,8 @@ export async function POST(request) {
   if (user.role !== 'kandidat') {
     return Response.json({ error: 'Vetëm kandidatët mund të rezervojnë.' }, { status: 403 });
   }
+  const limit = await hit('booking', user.id);
+  if (!limit.ok) return tooManyResponse(limit.retryAfter);
 
   const body = await request.json().catch(() => null);
   const slotId = parseId(body?.slotId);
