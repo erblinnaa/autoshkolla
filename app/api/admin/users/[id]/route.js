@@ -23,10 +23,34 @@ export async function PATCH(request, { params }) {
     return Response.json(rows[0]);
   }
 
-  const check = checkRoleChange(actor, id, body?.role);
+  const [target] = await sql`
+    SELECT u.role,
+      EXISTS (SELECT 1 FROM lesson_slots s WHERE s.instructor_id = u.id AND s.starts_at > now()) AS has_future_slots,
+      (SELECT COUNT(*) FROM users WHERE role = 'admin')::int AS admin_count
+    FROM users u WHERE u.id = ${id}`;
+  if (!target) return Response.json({ error: 'Përdoruesi nuk u gjet.' }, { status: 404 });
+
+  const check = checkRoleChange(actor, id, body?.role, {
+    targetRole: target.role, hasFutureSlots: target.has_future_slots, adminCount: target.admin_count,
+  });
   if (!check.ok) return Response.json({ error: check.error }, { status: check.httpStatus });
 
-  const rows = await sql`UPDATE users SET role = ${body.role} WHERE id = ${id} RETURNING id, role`;
-  if (!rows.length) return Response.json({ error: 'Përdoruesi nuk u gjet.' }, { status: 404 });
+  // Garancia në databazë: të gjitha ndryshimet e roleve serializohen me një bllokim
+  // transaksioni; kushtet rikontrollohen pas bllokimit, kështu që dy adminë që veprojnë
+  // njëkohësisht nuk mund ta lënë aplikacionin pa admin ose me orë pa instruktor.
+  const [, rows] = await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtext('autoshkolla:role-change'))`,
+    sql`
+      UPDATE users u SET role = ${body.role}
+      WHERE u.id = ${id}
+        AND NOT (${body.role} = 'kandidat'
+                 AND EXISTS (SELECT 1 FROM lesson_slots s WHERE s.instructor_id = u.id AND s.starts_at > now()))
+        AND NOT (u.role = 'admin' AND ${body.role} <> 'admin'
+                 AND (SELECT COUNT(*) FROM users WHERE role = 'admin') <= 1)
+      RETURNING id, role`,
+  ]);
+  if (!rows.length) {
+    return Response.json({ error: 'Ndryshimi u refuzua: gjendja ndryshoi ndërkohë. Rifresko faqen.' }, { status: 409 });
+  }
   return Response.json(rows[0]);
 }

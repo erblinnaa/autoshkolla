@@ -214,3 +214,14 @@ test('K1: IP-ja besohet vetëm në Vercel; jashtë saj header-i injorohet', () =
   assert.equal(clientIpFrom(h, {}), 'local', 'header i falsifikuar lokalisht nuk përdoret');
   assert.equal(clientIpFrom(new Map(), { VERCEL: '1' }), 'unknown');
 });
+
+// ---------- 5B-5: mbrojtja e roleve ----------
+test('L3: instruktori me orë të planifikuara nuk bëhet kandidat; admini i fundit mbetet', () => {
+  const admin = { id: 1, role: 'admin' };
+  assert.equal(checkRoleChange(admin, 2, 'kandidat', { targetRole: 'instruktor', hasFutureSlots: true }).httpStatus, 409);
+  assert.equal(checkRoleChange(admin, 2, 'kandidat', { targetRole: 'instruktor', hasFutureSlots: false }).ok, true);
+  assert.equal(checkRoleChange(admin, 2, 'admin', { targetRole: 'instruktor', hasFutureSlots: true }).ok, true, 'ngritja në admin lejohet');
+  assert.equal(checkRoleChange(admin, 2, 'instruktor', { targetRole: 'admin', adminCount: 1 }).httpStatus, 409);
+  assert.equal(checkRoleChange(admin, 2, 'instruktor', { targetRole: 'admin', adminCount: 2 }).ok, true);
+  assert.equal(checkRoleChange(admin, 2, 'instruktor', { targetRole: 'instruktor' }).httpStatus, 409, 'roli i njëjtë');
+});
