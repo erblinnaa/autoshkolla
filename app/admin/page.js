@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/user';
 import { LESSON_PACKAGES } from '@/lib/progress';
 import { formatLongDate } from '@/lib/format';
 import AdminUsers from '@/components/AdminUsers';
+import AdminInvites from '@/components/AdminInvites';
 import Icon from '@/components/Icon';
 
 export const dynamic = 'force-dynamic';
@@ -50,6 +51,9 @@ export default async function AdminPage() {
         ))}
       </div>
       <p className="small muted" style={{ marginTop: 10 }}>{stats.done} orë praktike të përfunduara gjithsej.</p>
+
+      <h2 className="section-title" style={{ margin: '24px 0 10px' }}>Fto instruktor</h2>
+      <AdminInvites readOnly={user.is_demo} />
 
       <div className="row" style={{ justifyContent: 'space-between', margin: '24px 0 10px' }}>
         <h2 className="section-title" style={{ margin: 0 }}>Përdoruesit</h2>

@@ -225,3 +225,42 @@ test('L3: instruktori me orë të planifikuara nuk bëhet kandidat; admini i fun
   assert.equal(checkRoleChange(admin, 2, 'instruktor', { targetRole: 'admin', adminCount: 2 }).ok, true);
   assert.equal(checkRoleChange(admin, 2, 'instruktor', { targetRole: 'instruktor' }).httpStatus, 409, 'roli i njëjtë');
 });
+
+// ---------- Ftesat për instruktorët ----------
+import { checkInviteCreate, inviteStatus } from '../lib/validation.js';
+import { newInviteToken, hashInviteToken } from '../lib/invites.js';
+
+test('Ftesa: vetëm admini jo-demo krijon, email-i normalizohet', () => {
+  assert.equal(checkInviteCreate({ role: 'instruktor' }, 'a@b.com').httpStatus, 403);
+  assert.equal(checkInviteCreate({ role: 'admin', is_demo: true }, 'a@b.com').httpStatus, 403);
+  assert.equal(checkInviteCreate({ role: 'admin' }, 'jo-email').httpStatus, 400);
+  assert.deepEqual(checkInviteCreate({ role: 'admin' }, '  Arben@Mail.COM ').value, 'arben@mail.com');
+});
+
+test('Ftesa: gjendjet aktive / përdorur / anuluar / skaduar', () => {
+  const now = new Date('2026-12-01T10:00:00Z');
+  const future = '2026-12-08T10:00:00Z';
+  assert.equal(inviteStatus(undefined, now), 'e_panjohur');
+  assert.equal(inviteStatus({ expires_at: future }, now), 'aktive');
+  assert.equal(inviteStatus({ expires_at: future, used_at: now }, now), 'perdorur');
+  assert.equal(inviteStatus({ expires_at: future, revoked_at: now }, now), 'anuluar');
+  assert.equal(inviteStatus({ expires_at: '2026-12-01T09:59:59Z' }, now), 'skaduar');
+});
+
+test('Ftesa: token-i është i rastësishëm dhe ruhet vetëm si hash', () => {
+  const a = newInviteToken(), b = newInviteToken();
+  assert.notEqual(a, b);
+  assert.ok(a.length >= 43);
+  assert.match(hashInviteToken(a), /^[0-9a-f]{64}$/);
+  assert.notEqual(hashInviteToken(a), a);
+});
+
+// ---------- Njoftimet e instruktorit ----------
+import { findNewRequests } from '../lib/notify.js';
+
+test('Instruktori njoftohet vetëm për kërkesat e reja në pritje', () => {
+  const old = [{ id: 1, status: 'ne_pritje' }];
+  const next = [{ id: 1, status: 'ne_pritje' }, { id: 2, status: 'ne_pritje' }, { id: 3, status: 'anuluar' }];
+  assert.deepEqual(findNewRequests(old, next).map((b) => b.id), [2]);
+  assert.deepEqual(findNewRequests(null, next), [], 'ngarkimi i parë nuk njofton');
+});

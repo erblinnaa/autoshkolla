@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import MyLessons from '@/components/MyLessons';
+import NotificationToggle from '@/components/NotificationToggle';
+import { showNotification, findNewRequests } from '@/lib/notify';
 import { formatDayLabel, formatEndTime, formatTime } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/validation';
 
@@ -15,11 +17,18 @@ export default function InstructorPanel() {
   const [busyId, setBusyId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [coords, setCoords] = useState({ lat: '', lng: '' });
+  const lastRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/bookings', { cache: 'no-store' });
-      if (res.ok) setBookings(await res.json());
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const b of findNewRequests(lastRef.current, data)) {
+        showNotification('Kërkesë e re për orë', `${b.candidate_name} · ${formatDayLabel(b.starts_at)} ${formatTime(b.starts_at)}`);
+      }
+      lastRef.current = data;
+      setBookings(data);
     } catch {}
   }, []);
 
@@ -91,6 +100,7 @@ export default function InstructorPanel() {
 
   return (
     <>
+      <NotificationToggle text="Merr njoftim kur një kandidat kërkon orë te ti." />
       <div className="segmented" role="group">
         <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Kërkesat ({pending.length})</button>
         <button aria-pressed={tab === 'lessons'} onClick={() => setTab('lessons')}>Orët e mia</button>

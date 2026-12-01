@@ -34,8 +34,14 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <h2 className="section-title">Njoftimet</h2>
-      <NotificationToggle showStatus />
+      {user.role !== 'admin' && (
+        <>
+          <h2 className="section-title">Njoftimet</h2>
+          <NotificationToggle showStatus text={user.role === 'instruktor'
+            ? 'Merr njoftim kur një kandidat kërkon orë te ti.'
+            : 'Merr njoftim kur instruktori e konfirmon orën.'} />
+        </>
+      )}
 
       <form action={async () => { 'use server'; await signOut({ redirectTo: '/' }); }} style={{ marginTop: 24 }}>
         <LogoutButton block />

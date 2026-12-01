@@ -225,3 +225,21 @@ CREATE INDEX IF NOT EXISTS rate_limits_window_idx ON rate_limits (window_start);
 
 -- PAS HYRJES SË PARË: bëje veten instruktor për testim
 -- UPDATE users SET role = 'instruktor' WHERE email = 'EMAILI-YT';
+
+-- Ftesat për instruktorët (migrimi 009)
+
+CREATE TABLE IF NOT EXISTS invites (
+  id          SERIAL PRIMARY KEY,
+  token_hash  TEXT UNIQUE NOT NULL,
+  email       TEXT NOT NULL,
+  role        TEXT NOT NULL DEFAULT 'instruktor' CHECK (role = 'instruktor'),
+  created_by  INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ,
+  used_by     INT REFERENCES users(id) ON DELETE SET NULL,
+  revoked_at  TIMESTAMPTZ,
+  CHECK (expires_at > created_at)
+);
+CREATE INDEX IF NOT EXISTS invites_open_idx ON invites (email) WHERE used_at IS NULL AND revoked_at IS NULL;
+

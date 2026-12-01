@@ -9,7 +9,7 @@ const TEXT = {
   unsupported: 'Ky shfletues nuk i mbështet njoftimet. Në iPhone, shtoje aplikacionin në ekranin kryesor.',
 };
 
-export default function NotificationToggle({ showStatus = false }) {
+export default function NotificationToggle({ showStatus = false, text = 'Merr njoftim kur instruktori e konfirmon orën.' }) {
   const [permission, setPermission] = useState('loading');
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function NotificationToggle({ showStatus = false }) {
   return (
     <div className="notice">
       <Icon name="bell" size={18} />
-      <span className="grow">Merr njoftim kur instruktori e konfirmon orën.</span>
+      <span className="grow">{text}</span>
       <button className="btn btn-sm" onClick={async () => setPermission(await Notification.requestPermission())}>Aktivizo</button>
     </div>
   );
