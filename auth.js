@@ -19,8 +19,10 @@ const blocked = demoBlockedReason();
 if (blocked) console.warn(`[demo] ${blocked}`);
 
 const providers = [];
-if (process.env.AUTH_GOOGLE_ID) providers.push(Google);
-if (process.env.AUTH_GITHUB_ID) providers.push(GitHub);
+// trim(): hapësirat e ngjitura rastësisht në Vercel e prishin OAuth-in (404 te GitHub)
+const env = (k) => process.env[k]?.trim();
+if (env('AUTH_GOOGLE_ID')) providers.push(Google({ clientId: env('AUTH_GOOGLE_ID'), clientSecret: env('AUTH_GOOGLE_SECRET') }));
+if (env('AUTH_GITHUB_ID')) providers.push(GitHub({ clientId: env('AUTH_GITHUB_ID'), clientSecret: env('AUTH_GITHUB_SECRET') }));
 // Hyrja me email dhe fjalëkalim (llogaritë krijohen te /regjistrohu)
 providers.push(
   Credentials({
