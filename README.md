@@ -1,62 +1,28 @@
-# 🚗 Autoshkolla – PWA për rezervimin e orëve të vozitjes
+# Autoshkolla – PWA për rezervimin e orëve të vozitjes
 
 Projekti individual për lëndën **Programimi për Pajisje Mobile (2026/2027)**, AAB.
 Autorja: **Erëblina Trnava**
 
-Kandidatët rezervojnë orë vozitjeje pa thirrje telefonike, instruktori i konfirmon nga telefoni, dhe testet teorike ushtrohen edhe pa internet.
+Kandidatët rezervojnë orë vozitjeje pa thirrje telefonike, instruktori i konfirmon nga telefoni, autoshkolla e ndjek gjithçka nga një panel, dhe teoria ushtrohet edhe pa internet.
 
-**Teknologjitë:** Next.js (App Router) · PostgreSQL në Neon · Auth.js me GitHub · PWA · Vercel
+| | Linku | Databaza |
+|---|---|---|
+| **Aplikacioni** | https://autoshkolla-tau.vercel.app | Neon, dega `production` (të dhëna reale, pa demo) |
+| **Demo për prezantim** | https://autoshkolla-demo.vercel.app | Neon, dega `demo` (të dhëna fiktive, butona demo) |
+
+**Teknologjitë:** Next.js 15 (App Router, JavaScript) · PostgreSQL në Neon · Auth.js v5 (email + fjalëkalim, GitHub, Google) · PWA me service worker · Vercel · node:test · GitHub Actions
 
 ---
 
-## Nisja (hap pas hapi)
+## Rolet dhe funksionet
 
-### 1. Instalo paketat
-```bash
-npm install
-```
+| Roli | Çka bën |
+|---|---|
+| **Kandidati** | Sheh oraret e lira, rezervon (max 3 aktive), anulon, ndjek progresin (p.sh. 12/20 orë), sheh raportet e instruktorit, mëson teorinë dhe bën teste |
+| **Instruktori** | Krijon/ndryshon orë, konfirmon ose refuzon kërkesat, shkruan raport pas orës (aftësitë 1–5), merr njoftim kur vjen kërkesë e re |
+| **Admini (autoshkolla)** | Sheh statistikat, cakton paketën e orëve për kandidatin (10–30), ndryshon rolet, fton instruktorë me link, eksporton CSV |
 
-### 2. Databaza në Neon
-1. Krijo projekt në [neon.tech](https://neon.tech) (ose përmes Vercel → Storage → Neon).
-2. Hap **SQL Editor**, ngjite të gjithë `schema.sql` dhe ekzekutoje.
-3. Kopjo **Connection string**.
-
-### 3. GitHub OAuth App
-GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**
-- Homepage URL: `http://localhost:3000`
-- Callback URL: `http://localhost:3000/api/auth/callback/github`
-
-### 4. Variablat e mjedisit
-Kopjo `.env.example` si `.env.local` dhe plotësoje:
-```bash
-npx auth secret    # gjeneron AUTH_SECRET
-```
-
-### 5. Nise
-```bash
-npm run dev
-```
-Hape http://localhost:3000 dhe hyr me GitHub.
-
-### 6. Bëhu instruktor (për testim)
-Pas hyrjes së parë, në Neon SQL Editor:
-```sql
-SELECT id, github_id, name, role FROM users;
-UPDATE users SET role = 'instruktor' WHERE github_id = 'ID-JOTE';
-```
-Për testin me dy ekrane: hyr me një llogari tjetër GitHub (p.sh. në dritare incognito), e cila mbetet `kandidat`.
-
-### 7. Testet
-```bash
-npm test
-```
-
-### 8. Publikimi në Vercel
-1. Ngarko projektin në GitHub.
-2. Në Vercel → **Import Project** → shto variablat `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`.
-3. Krijo një **OAuth App të dytë** në GitHub me callback-un `https://EMRI-YT.vercel.app/api/auth/callback/github`.
-
-> Service worker aktivizohet vetëm në production (`npm run build && npm start` ose Vercel), jo në `npm run dev`.
+Instruktori nuk regjistrohet vetë: admini i dërgon **ftesë** (link personal, 7 ditë, përdoret një herë), dhe instruktori krijon llogarinë me të.
 
 ---
 
@@ -65,57 +31,122 @@ npm test
 | Java | Tema | Ku është në kod |
 |---|---|---|
 | 2 | PRD dhe MVP | `prd.md` |
-| 3 | Komponentët dhe App Router | `app/oraret/page.js`, `app/oraret/[id]/page.js`, `components/` |
-| 4 | Neon dhe leximet në server | `schema.sql`, `lib/db.js`, `lib/queries.js` |
-| 5 | Autentifikimi dhe autorizimi | `auth.js`, `lib/user.js`, `lib/validation.js → checkBookingAction` |
-| 6 | PWA dhe offline | `public/sw.js`, `public/manifest.webmanifest`, cache në `MyBookings.js` |
-| 8 | Device APIs | `components/Distance.js` (Geolocation me leje) |
-| 9 | UI optimiste + rollback | `components/SlotList.js → toggleFavorite` |
+| 3 | Komponentët dhe App Router | `app/` (faqe server), `components/` (klient), `lib/nav.js` |
+| 4 | Neon dhe leximet në server | `schema.sql`, `migrations/`, `lib/db.js`, `lib/queries.js` |
+| 5 | Autentifikimi dhe autorizimi | `auth.js`, `lib/user.js` (roli nga DB në çdo kërkesë), kontrollet e pronësisë në `app/api/` |
+| 6 | PWA dhe offline | `public/sw.js`, `public/manifest.webmanifest`, `app/offline/` |
+| 8 | Device APIs | `components/Distance.js`, `lib/geo.js` (Geolocation me leje) |
+| 9 | UI optimiste + rollback | `SlotList.js` (yjet), `AdminUsers.js` (rolet, paketat), `AdminInvites.js` |
 | 10 | Kohë reale (polling 5 s) | `SlotList.js`, `MyBookings.js`, `InstructorPanel.js` |
-| 11 | Njoftimet | `lib/notify.js`, `components/NotificationToggle.js` |
-| 12 | Validimi dhe siguria, pa rezervim të dyfishtë | `lib/validation.js`, `UNIQUE INDEX` në `schema.sql`, `app/api/` |
-| 14 | Testimi dhe CI/CD | `tests/`, `.github/workflows/ci.yml` |
+| 11 | Njoftimet | `lib/notify.js`, `NotificationToggle.js` (kandidati: konfirmimi; instruktori: kërkesë e re) |
+| 12 | Validimi dhe siguria | `lib/validation.js`, trigger-at në `migrations/006–007`, `lib/ratelimit.js`, headerët në `next.config.js` |
+| 13 | Performanca | Lighthouse (mobile): Performance 100 · Best Practices 100 · SEO 100 · Accessibility 95 → rregulluar kontrasti |
+| 14 | Testimi dhe CI/CD | `tests/` (35 teste), `.github/workflows/ci.yml`, deploy automatik në Vercel |
 
-## Rregullat e sigurisë
-- **Rezervim i dyfishtë i pamundur:** `UNIQUE INDEX one_active_booking_per_slot` në databazë. Edhe nëse dy kërkesa vijnë njëkohësisht, e dyta merr `409`.
-- **Roli lexohet nga databaza**, kurrë nga klienti.
-- Vetëm **instruktori i orës** konfirmon/refuzon; vetëm **kandidati pronar** anulon.
-- Çdo `UPDATE` ka `AND status = <statusi i vjetër>`, që dy veprime njëkohësisht të mos e prishin gjendjen.
-- Të gjitha vlerat në SQL dërgohen si parametra → pa SQL injection.
-- Maksimum 3 rezervime aktive për kandidat; nuk lejohen orë në të kaluarën.
+---
+
+## Siguria dhe integriteti i të dhënave
+
+Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërkesa vijnë njëkohësisht:
+
+- **Pa rezervim të dyfishtë:** indeks unik i pjesshëm, një rezervim aktiv për orë.
+- **Pa orë të mbivendosura për instruktorin:** `EXCLUDE USING gist` mbi intervalin kohor.
+- **Kalimet e statusit:** trigger (migrimi 006). `ne_pritje → konfirmuar/refuzuar/anuluar` vetëm para fillimit të orës; raporti e kalon orën në `perfunduar` në të njëjtin transaksion; statuset përfundimtare nuk ndryshojnë më.
+- **Maksimum 3 rezervime aktive:** trigger me `FOR UPDATE` (migrimi 007). U testua me 5 kërkesa paralele: pa trigger kaluan 5, me trigger 3.
+- **Rolet:** roli lexohet nga DB në çdo kërkesë. Admini nuk mund ta heqë adminin e fundit, as ta bëjë kandidat instruktorin me orë të planifikuara. Ndryshimet serializohen me bllokim transaksioni (testuar me dy adminë njëkohësisht).
+- **Ftesat:** në DB ruhet vetëm hash-i SHA-256 i token-it; pranimi është atomik (testuar me dy pranime paralele).
+- **Kufizimi i kërkesave:** login, regjistrimi, rezervimet, raportet dhe ftesat (tabela `rate_limits`, UPSERT atomik).
+- **Fjalëkalimet:** scrypt me salt; krahasim në kohë konstante.
+- **Demo i izoluar:** llogaritë demo punojnë vetëm kur `DEMO_MODE=true` dhe `DATABASE_IS_DEMO=true`, dhe vetëm në databazën demo. Admini demo vetëm shikon.
+- **Headerët:** `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS dhe CSP (Report-Only).
+- Të gjitha vlerat SQL dërgohen si parametra (pa SQL injection).
+
+---
+
+## Nisja lokale
+
+```bash
+npm install
+cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
+npm run dev                    # http://localhost:3000
+npm test                       # 35 teste
+```
+
+**Databaza:** në Neon ekzekuto `schema.sql` (instalim i ri), ose migrimet `migrations/002–009` me radhë (databazë ekzistuese). Çdo migrim ka rollback-un në fund. Për të dhëna demo: `seeds/demo.sql`, **vetëm në degën demo**.
+
+**Variablat** (`.env.example`):
+
+| Variabla | Përshkrimi |
+|---|---|
+| `DATABASE_URL` | Connection string i Neon (vetëm `postgresql://…`, pa thonjëza) |
+| `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | OAuth App në GitHub, callback `…/api/auth/callback/github` (opsionale) |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | OAuth në Google (opsionale) |
+| `DEMO_MODE`, `DATABASE_IS_DEMO` | `true` vetëm për databazën demo |
+| `ALLOW_DEMO_IN_PRODUCTION` | `true` vetëm në projektin demo në Vercel |
+
+**Admini i parë:** regjistrohu me email, pastaj në Neon:
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'emaili@yt.com' RETURNING id, role;
+```
+Instruktorët i fton më pas nga paneli i adminit.
+
+> Service worker aktivizohet vetëm në production (Vercel ose `npm run build && npm start`).
+
+---
+
+## Publikimi (Vercel)
+
+Dy projekte nga i njëjti repo; çdo `git push` në `main` i ndërton të dyja.
+
+| Projekti | Variablat kryesore |
+|---|---|
+| `autoshkolla` | `DATABASE_URL` (production), `AUTH_SECRET`, `AUTH_GITHUB_*`, `DEMO_MODE=false`, `DATABASE_IS_DEMO=false` |
+| `autoshkolla-demo` | `DATABASE_URL` (demo), `AUTH_SECRET` (tjetër), `DEMO_MODE=true`, `DATABASE_IS_DEMO=true`, `ALLOW_DEMO_IN_PRODUCTION=true` |
+
+---
 
 ## Struktura
+
 ```
 app/
-  page.js                  Ballina
-  oraret/page.js           Lista e orëve
-  oraret/[id]/page.js      Detajet + rezervimi + distanca
-  rezervimet/page.js       Rezervimet e mia
-  instruktori/page.js      Paneli i instruktorit (i mbrojtur)
-  teste/page.js            Testi teorik (offline)
-  offline/page.js          Faqja kur s'ka internet
-  api/slots/               GET lista, POST orë e re
-  api/bookings/            GET të miat, POST rezervo
-  api/bookings/[id]/       PATCH konfirmo | refuzo | anulo
-  api/favorites/           POST yll
-components/                Komponentët e klientit
-lib/                       Databaza, validimi, gjeolokacioni, njoftimet
-public/                    sw.js, manifest, ikona, pyetjet
-tests/                     Testet me node:test
+  page.js                    Ballina sipas rolit (kandidat / instruktor / admin)
+  oraret/, oraret/[id]/      Oraret dhe detajet (distanca, rezervimi)
+  rezervimet/                Rezervimet e kandidatit + raportet
+  instruktori/               Paneli i instruktorit, raport/[bookingId]
+  admin/                     Statistikat, përdoruesit, paketat, ftesat
+  teoria/                    Mësimet, shenjat, testet (offline)
+  hyr/, regjistrohu/, ftesa/[token]/   Hyrja, regjistrimi, pranimi i ftesës
+  profili/, offline/
+  api/                       slots, bookings, bookings/[id]/report, favorites,
+                             instructor/lessons, admin/users, admin/invites, admin/export
+components/                  Komponentët e klientit
+lib/                         db, user, validation, ratelimit, password, invites, notify, geo, format
+migrations/                  002–009, secili me rollback
+seeds/demo.sql               Të dhënat demo (vetëm për degën demo)
+tests/                       node:test
 ```
 
-## Kufizime të njohura dhe hapat e ardhshëm
-- Njoftimet shfaqen kur aplikacioni është i hapur (polling). Për njoftime me aplikacion të mbyllur duhet **Web Push me VAPID** (plan për Java 11).
-- Ikona është SVG; për instalim më të mirë në të gjithë telefonat shto `icon-192.png` dhe `icon-512.png`.
-- Pyetjet e testit janë shembuj; duhen zëvendësuar me pyetjet zyrtare të provimit.
+---
+
+## Kufizime të njohura
+
+- Njoftimet punojnë kur aplikacioni është i hapur (polling). Për njoftime me aplikacion të mbyllur duhet Web Push (VAPID).
+- CSP-ja është ende në modalitetin Report-Only; kalon në bllokuese pas testimit të plotë.
+- Përmbajtja e teorisë: faktet e verifikuara janë nga ligjet zyrtare (Ligji 05/L-064). Pjesa tjetër mbetet *draft* derisa të lexohen udhëzimet administrative zyrtare. Pyetjet dhe fotot e Ministrisë nuk janë kopjuar.
+- Nuk ka ende verifikim të email-it gjatë regjistrimit.
+
+---
 
 ## Burimet
+
 - Materialet e lëndës: https://arbenl.github.io/lendet/2026-2027/mobile/
 - Next.js App Router: https://nextjs.org/docs/app
 - Auth.js: https://authjs.dev
 - Neon serverless driver: https://neon.tech/docs/serverless/serverless-driver
-- MDN: Service Worker, Geolocation API, Notifications API
+- MDN: Service Worker, Geolocation API, Notifications API, Content Security Policy
 
 ## Kontributi personal dhe përdorimi i AI-së
-- **Kontributi im:** *(plotësoje: çka ke shkruar/ndryshuar vetë, çka ke testuar, vendimet e dizajnit)*
-- **AI:** Skeleti fillestar i projektit, PRD-ja dhe skema u gjeneruan me ndihmën e Claude (Anthropic). Kodin e kam lexuar, testuar dhe përshtatur vetë. *(përditësoje sipas punës tënde)*
+
+- **Kontributi im:** *(plotësoje: vendimet e produktit dhe të dizajnit, testimet që ke bërë vetë, në telefon dhe në Neon, çka ke ndryshuar ose kërkuar të ndryshohet)*
+- **AI:** Pjesë të kodit, migrimet dhe testet u shkruan me ndihmën e Claude (Anthropic). Çdo fazë u rishikua, u testua (teste automatike, prova në databazë, prova në shfletues dhe në telefon) dhe u miratua prej meje para se të ruhej në GitHub.
