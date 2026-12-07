@@ -8,6 +8,7 @@ import ReportForm from '@/components/ReportForm';
 import Icon from '@/components/Icon';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Raporti i orës – Autoshkolla' };
 
 export default async function ReportPage({ params }) {
   const user = await getCurrentUser();
@@ -25,13 +26,14 @@ export default async function ReportPage({ params }) {
   return (
     <>
       <Link href="/instruktori" className="back"><Icon name="chevronLeft" size={18} />Paneli</Link>
-      <div className="page-head">
-        <p className="eyebrow">Raporti i orës</p>
-        <h1 className="title" style={{ marginTop: 4 }}>{b.candidate_name}</h1>
-        <p className="subtitle">{formatDayLabel(b.starts_at)}, {formatTime(b.starts_at)} – {formatEndTime(b.starts_at, b.duration_min)}</p>
+      <div className="ora-head">
+        <div>
+          <h1 className="title">{b.candidate_name}</h1>
+          <p className="subtitle">Raporti i orës · {formatDayLabel(b.starts_at)}, {formatTime(b.starts_at)}–{formatEndTime(b.starts_at, b.duration_min)}</p>
+        </div>
       </div>
       {b.has_report
-        ? <div className="notice notice-ok">Kjo orë është regjistruar tashmë si e përfunduar.</div>
+        ? <div className="notice notice-ok" style={{ marginTop: 24 }}>Kjo orë është regjistruar tashmë si e përfunduar.</div>
         : <ReportForm bookingId={b.id} defaultMinutes={b.duration_min} />}
     </>
   );

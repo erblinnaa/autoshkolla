@@ -30,7 +30,7 @@ export default function ReportForm({ bookingId, defaultMinutes }) {
   }
 
   return (
-    <form className="card card-pad" onSubmit={submit}>
+    <form className="pform" onSubmit={submit}>
       {error && <div className="notice notice-error">{error}</div>}
 
       <label className="field">
@@ -49,12 +49,12 @@ export default function ReportForm({ bookingId, defaultMinutes }) {
 
       <div className="field">
         <span className="field-label">Vlerësimi i orës</span>
-        <div className="segmented" style={{ marginBottom: 0 }}>
+        <div className="rate" role="group" aria-label="Vlerësimi">
           {[1, 2, 3, 4, 5].map((n) => (
             <button type="button" key={n} aria-pressed={rating === n} onClick={() => setRating(n)}>{n}</button>
           ))}
         </div>
-        <span className="small muted">1 = ka nevojë për shumë punë · 5 = shumë mirë</span>
+        <span className="small muted" style={{ display: 'block', marginTop: 6 }}>1 = ka nevojë për shumë punë · 5 = shumë mirë</span>
       </div>
 
       <label className="field">
