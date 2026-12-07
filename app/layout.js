@@ -5,6 +5,7 @@ import AuthButton from '@/components/AuthButton';
 import AppNav from '@/components/AppNav';
 import RegisterSW from '@/components/RegisterSW';
 import { getCurrentUser } from '@/lib/user';
+import { initials } from '@/lib/initials';
 import { loginOptions } from '@/auth';
 
 const font = Manrope({ subsets: ['latin', 'latin-ext'], display: 'swap' });
@@ -39,7 +40,13 @@ export default async function RootLayout({ children }) {
             <span className="brand-mark">A</span>
             <span className="brand-name">Autoshkolla</span>
           </Link>
-          {user && <AuthButton user={user} />}
+          {user && (
+            <Link href="/profili" className="account" aria-label="Profili">
+              {user.image
+                ? <img className="avatar" src={user.image} alt="" referrerPolicy="no-referrer" />
+                : <span className="avatar">{initials(user.name)}</span>}
+            </Link>
+          )}
         </header>
 
         <main className="page">{children}</main>

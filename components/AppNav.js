@@ -4,13 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { navFor, isActive } from '@/lib/nav';
+import { initials } from '@/lib/initials';
 
 // Faqet e hyrjes/regjistrimit: skeda "Hyr" mbetet aktive dhe butonat e kokës fshihen në desktop
 const AUTH_PATHS = ['/hyr', '/regjistrohu', '/ftesa'];
-
-function initials(name = '') {
-  return name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-}
 
 /**
  * Navigimi: shirit horizontal lart në desktop, shirit poshtë në telefon.
