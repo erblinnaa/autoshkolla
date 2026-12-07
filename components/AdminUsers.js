@@ -39,41 +39,40 @@ export default function AdminUsers({ users: initial, currentId, packages, readOn
 
   return (
     <>
-      <div className="segmented" role="group">
+      <div className="tabs" role="group" aria-label="Rolet">
         {Object.entries(ROLE_LABELS).map(([r, label]) => (
           <button key={r} aria-pressed={filter === r} onClick={() => setFilter(r)}>{label} ({count(r)})</button>
         ))}
       </div>
-      {readOnly && <div className="notice notice-neutral">Llogari demo: vetëm shikim. Email-et janë të fshehura.</div>}
-      {error && <div className="notice notice-error">{error}</div>}
+      {readOnly && <div className="notice notice-neutral" style={{ marginTop: 16 }}>Llogari demo: vetëm shikim. Email-et janë të fshehura.</div>}
+      {error && <div className="notice notice-error" style={{ marginTop: 16 }}>{error}</div>}
 
-      {visible.length === 0 ? <p className="muted">Asnjë përdorues me këtë rol.</p> : (
-        <div className="card list">
+      {visible.length === 0 ? (
+        <div className="ora-empty"><div><p>Asnjë përdorues</p><small>Nuk ka përdorues me këtë rol.</small></div></div>
+      ) : (
+        <div className="rows">
           {visible.map((u) => (
-            <div key={u.id} className="card-pad row">
-              <div className="grow">
-                <strong className="truncate" style={{ display: 'block' }}>{u.name}</strong>
-                <span className="small muted truncate" style={{ display: 'block' }}>{u.email || 'Pa email'}</span>
-                {u.role === 'kandidat' && (
-                  <div className="row small" style={{ marginTop: 6, gap: 8 }}>
-                    <div className="progress grow" style={{ margin: 0 }}>
-                      <div style={{ width: `${Math.min(100, (u.done / u.required_lessons) * 100)}%` }} />
-                    </div>
-                    <span className="muted tabular">{u.done}/</span>
-                    <select
-                      className="input" style={{ width: 'auto', height: 30, fontSize: 13, padding: '0 6px' }}
-                      value={u.required_lessons} disabled={readOnly}
-                      onChange={(e) => changeRequired(u.id, Number(e.target.value))}
-                      aria-label={`Orët e paketës për ${u.name}`}
-                    >
-                      {[...new Set([...packages, u.required_lessons])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} orë</option>)}
-                    </select>
-                  </div>
-                )}
+            <div key={u.id} className="adm-row">
+              <div className="adm-who">
+                <strong className="truncate">{u.name}</strong>
+                <span className="small muted truncate">{u.email || 'Pa email'}</span>
               </div>
+              {u.role === 'kandidat' && (
+                <div className="adm-pack">
+                  <div className="progress"><div style={{ width: `${Math.min(100, (u.done / u.required_lessons) * 100)}%` }} /></div>
+                  <span className="muted tabular small">{u.done}/</span>
+                  <select
+                    className="input" style={{ width: 'auto', height: 34, fontSize: 13, padding: '0 6px' }}
+                    value={u.required_lessons} disabled={readOnly}
+                    onChange={(e) => changeRequired(u.id, Number(e.target.value))}
+                    aria-label={`Orët e paketës për ${u.name}`}
+                  >
+                    {[...new Set([...packages, u.required_lessons])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} orë</option>)}
+                  </select>
+                </div>
+              )}
               <select
-                className="input"
-                style={{ width: 'auto', height: 36, fontSize: 13 }}
+                className="input adm-role"
                 value={u.role}
                 disabled={readOnly || u.id === currentId}
                 onChange={(e) => changeRole(u.id, e.target.value)}

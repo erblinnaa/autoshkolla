@@ -47,13 +47,13 @@ export default function AdminInvites({ readOnly }) {
     `Përshëndetje,\n\nJe ftuar të bashkohesh si instruktor në aplikacionin e autoshkollës.\nHape këtë link dhe krijo llogarinë:\n${created.link}\n\nLinku vlen deri më ${formatDateTime(created.invite.expires_at)} dhe përdoret vetëm një herë.`)}`;
 
   return (
-    <div className="card card-pad stack-10">
+    <div className="adm-inv stack-10">
       <p className="small muted" style={{ margin: 0 }}>
         Instruktori merr një link personal që vlen 7 ditë dhe përdoret vetëm një herë.
       </p>
       {error && <div className="notice notice-error" style={{ margin: 0 }}>{error}</div>}
 
-      <form className="row" style={{ gap: 8 }} onSubmit={create}>
+      <form className="adm-form" onSubmit={create}>
         <input className="input grow" type="email" required placeholder="email@instruktori.com" aria-label="Email-i i instruktorit"
           value={email} onChange={(e) => setEmail(e.target.value)} disabled={readOnly || busy} />
         <button className="btn" disabled={readOnly || busy}>{busy ? 'Duke krijuar…' : 'Fto'}</button>
@@ -63,7 +63,7 @@ export default function AdminInvites({ readOnly }) {
       {created && (
         <div className="notice notice-ok" style={{ margin: 0, display: 'block' }}>
           <strong>Ftesa u krijua për {created.invite.email}.</strong>
-          <div className="row" style={{ gap: 8, marginTop: 8 }}>
+          <div className="adm-link">
             <input className="input grow" value={created.link} readOnly onFocus={(e) => e.target.select()} aria-label="Linku i ftesës" />
             <button type="button" className="btn btn-sm btn-secondary" onClick={copy}>{copied ? 'U kopjua' : 'Kopjo'}</button>
             <a className="btn btn-sm btn-secondary" href={mailto}>Email</a>
@@ -73,9 +73,9 @@ export default function AdminInvites({ readOnly }) {
       )}
 
       {invites.length > 0 && (
-        <div className="list">
+        <div className="rows">
           {invites.map((i) => (
-            <div key={i.id} className="row" style={{ padding: '8px 0' }}>
+            <div key={i.id} className="row adm-invrow">
               <div className="grow">
                 <span className="truncate" style={{ display: 'block' }}>{i.email}</span>
                 <span className="small muted">

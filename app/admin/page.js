@@ -8,6 +8,7 @@ import AdminInvites from '@/components/AdminInvites';
 import Icon from '@/components/Icon';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Admin – Autoshkolla' };
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
@@ -40,28 +41,32 @@ export default async function AdminPage() {
 
   return (
     <>
-      <div className="page-head">
-        <p className="eyebrow">{formatLongDate(new Date())}</p>
-        <h1 className="title" style={{ marginTop: 4 }}>Pasqyra e autoshkollës</h1>
-      </div>
-
-      <div className="stats" style={{ marginTop: 0 }}>
-        {cards.map(([label, value]) => (
-          <div key={label} className="card stat"><strong className="tabular">{value}</strong><span>{label}</span></div>
-        ))}
-      </div>
-      <p className="small muted" style={{ marginTop: 10 }}>{stats.done} orë praktike të përfunduara gjithsej.</p>
-
-      <h2 className="section-title" style={{ margin: '24px 0 10px' }}>Fto instruktor</h2>
-      <AdminInvites readOnly={user.is_demo} />
-
-      <div className="row" style={{ justifyContent: 'space-between', margin: '24px 0 10px' }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Përdoruesit</h2>
+      <div className="ora-head">
+        <div>
+          <h1 className="title">Pasqyra e autoshkollës</h1>
+          <p className="subtitle">{formatLongDate(new Date())} · {stats.done} orë praktike të përfunduara gjithsej.</p>
+        </div>
         {!user.is_demo && <a className="btn btn-sm btn-secondary" href="/api/admin/export" download>
           <Icon name="bookings" size={16} /> Eksporto CSV
         </a>}
       </div>
-      <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} readOnly={user.is_demo} currentId={user.id} packages={LESSON_PACKAGES} />
+
+      <dl className="adm-stats">
+        {cards.map(([label, value]) => (
+          <div key={label}><dd className="tabular">{value}</dd><dt>{label}</dt></div>
+        ))}
+      </dl>
+
+      <div className="t-cols">
+        <section className="t-main" aria-labelledby="adm-users">
+          <div className="t-head"><h2 id="adm-users">Përdoruesit</h2></div>
+          <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} readOnly={user.is_demo} currentId={user.id} packages={LESSON_PACKAGES} />
+        </section>
+        <aside className="t-side" aria-labelledby="adm-inv">
+          <div className="t-head"><h2 id="adm-inv">Fto instruktor</h2></div>
+          <AdminInvites readOnly={user.is_demo} />
+        </aside>
+      </div>
     </>
   );
 }
