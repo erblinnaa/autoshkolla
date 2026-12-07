@@ -23,6 +23,7 @@ export default function AppNav({ user }) {
           <span className="brand-mark">A</span>
           <span className="brand-name">Autoshkolla</span>
         </Link>
+        <p className="side-label">{user ? ROLE_LABEL[user.role] : 'Menyja'}</p>
         <nav className="side-nav">
           {items.map((item) => {
             const active = isActive(item.href, pathname);
@@ -34,6 +35,12 @@ export default function AppNav({ user }) {
             );
           })}
         </nav>
+        {!user && (
+          <div className="side-cta">
+            <p>Je kandidat i ri? Krijo llogari dhe rezervo orën e parë.</p>
+            <Link href="/regjistrohu" className="btn btn-sm btn-secondary">Krijo llogari</Link>
+          </div>
+        )}
         {user && (
           <Link href="/profili" className="side-user">
             {user.image
