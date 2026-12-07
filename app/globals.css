@@ -211,7 +211,7 @@ h1, h2, h3, p { margin: 0; }
 .notice svg { flex: none; margin-top: 1px; }
 .notice-error { background: var(--danger-soft); color: var(--danger); }
 .notice-ok { background: var(--ok-soft); color: var(--ok); }
-.notice-neutral { background: #eceef1; color: var(--ink-2); }
+.notice-neutral { background: #EFECE3; color: var(--ink-2); }
 
 .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .live::before {
@@ -654,3 +654,32 @@ img.avatar { object-fit: cover; }
 
 .row-btn { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .row-btn .list-icon { width: 34px; height: 34px; border-radius: 50%; }
+
+/* ---------- Faqet e kyçura: ballina, profili ---------- */
+.next-free.own { margin-top: 0; align-self: auto; }
+.next-free.own .nf-time { font-size: 32px; }
+.sec { margin-top: 32px; }
+.hours-count { font-size: 14px; color: var(--muted); }
+.hours-count strong { font-size: 20px; color: var(--ink); }
+.lesson-track { margin: 14px 0 10px; }
+.timeline { padding: 0; margin: 8px 0 0; border-top: 1px solid var(--line); }
+.timeline li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.timeline li:last-child { border-bottom: 1px solid var(--line); }
+.all-bookings { margin-top: 28px; border-top: 1px solid var(--line); }
+.figures { display: flex; margin: 12px 0 0; border-top: 1px solid var(--line); }
+.figures > div { flex: 1; padding: 20px 20px 4px 0; }
+.figures > div + div { padding-left: 20px; border-left: 1px solid var(--line); }
+.figures dd { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.figures dt { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.prof-row { justify-content: space-between; }
+.t-side .notice { border-radius: 10px; }
+@media (min-width: 1024px) {
+  .next-free.own { flex: none; width: 100%; }
+  .next-free.own .nf-time { font-size: 44px; }
+  .t-side > section + section, .t-side > .all-bookings { margin-top: 32px; }
+}
+.th { display: grid; gap: 6px; justify-items: start; }
+.th-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.th-score { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.th-ok { font-size: 13px; font-weight: 700; color: var(--ok); }
+.th-low { font-size: 13px; font-weight: 700; color: var(--warn); }

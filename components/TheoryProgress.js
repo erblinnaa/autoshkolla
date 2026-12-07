@@ -4,33 +4,38 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { scoreKey } from '@/components/Quiz';
 
-// Rezultatet e teorisë ruhen në pajisje (localStorage)
+const PASS = 85;
+
+// Rezultati i simulimit ruhet në pajisje (localStorage)
 export default function TheoryProgress({ practicalDone }) {
-  const [exam, setExam] = useState(null);
+  const [exam, setExam] = useState(undefined); // undefined = ende po lexohet
 
   useEffect(() => {
-    try { const v = localStorage.getItem(scoreKey('provim')); setExam(v ? Number(v) : null); } catch {}
+    try { const v = localStorage.getItem(scoreKey('provim')); setExam(v ? Number(v) : null); } catch { setExam(null); }
   }, []);
 
-  const theoryOk = exam !== null && exam >= 85;
-  const ready = theoryOk && practicalDone;
+  if (exam === undefined) return <div className="th" style={{ minHeight: 44 }} />;
 
+  if (exam === null) {
+    return (
+      <div className="th">
+        <p className="th-line"><strong>Ende pa simulim</strong></p>
+        <Link href="/teoria/test/provim" className="link small">Fillo simulimin →</Link>
+      </div>
+    );
+  }
+
+  const ok = exam >= PASS;
   return (
-    <div>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="small muted">Simulimi i provimit teorik</span>
-        <strong className="tabular">{exam === null ? '—' : `${exam}%`}</strong>
-      </div>
-      <div className="progress" style={{ margin: '8px 0 12px' }}>
-        <div style={{ width: `${exam ?? 0}%`, background: theoryOk ? 'var(--ok)' : 'var(--brand)' }} />
-      </div>
-      <div className={`notice ${ready ? 'notice-ok' : 'notice-neutral'}`} style={{ margin: 0 }}>
-        {ready
-          ? 'Je gati për provim. Fol me instruktorin për datën.'
-          : !theoryOk
-            ? <span>Për provim duhet të paktën 85% te <Link className="link" href="/teoria/test/provim">simulimi</Link>.</span>
-            : 'Teoria në rregull. Përfundo orët praktike.'}
-      </div>
+    <div className="th">
+      <p className="th-line">
+        <strong className="th-score tabular">{exam}%</strong>
+        <span className={ok ? 'th-ok' : 'th-low'}>{ok ? `Kaluar · mbi ${PASS}%` : `Nuk kalon · nën ${PASS}%`}</span>
+      </p>
+      <p className="small muted">
+        {ok && practicalDone ? 'Je gati për provim. Fol me instruktorin për datën.' : ok ? 'Teoria në rregull. Përfundo orët praktike.' : `Për provim duhen të paktën ${PASS}%.`}
+      </p>
+      <Link href="/teoria/test/provim" className="link small">{ok ? 'Ushtro përsëri →' : 'Provo përsëri →'}</Link>
     </div>
   );
 }

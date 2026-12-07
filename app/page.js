@@ -10,19 +10,19 @@ import { getCandidateProgress } from '@/lib/progress';
 import { getUpcomingSlots } from '@/lib/queries';
 import { CHAPTERS } from '@/lib/theory';
 import Sign from '@/components/Sign';
+import { initials } from '@/lib/initials';
 
 export const dynamic = 'force-dynamic';
 
 const COVER = { 'shenjat-e-rrezikut': 'rrezik', 'shenjat-e-ndalimit': 'ndalim-hyrje', perparesia: 'jep-perparesi', siguria: 'parking' };
 const SHORT = { 'shenjat-e-rrezikut': 'Rreziku', 'shenjat-e-ndalimit': 'Ndalimi', perparesia: 'Përparësia', siguria: 'Siguria' };
 
-function QuickLink({ href, icon, title, text }) {
+function QuickLink({ href, title, text }) {
   return (
-    <Link href={href} className="list-link">
-      <span className="list-icon"><Icon name={icon} /></span>
+    <Link href={href} className="row-link">
       <span className="grow">
-        <strong>{title}</strong>
-        <span className="muted small" style={{ display: 'block' }}>{text}</span>
+        <strong className="row-title">{title}</strong>
+        <span className="row-sum">{text}</span>
       </span>
       <Icon name="chevronRight" className="chev" />
     </Link>
@@ -140,18 +140,28 @@ export default async function HomePage() {
     `;
     return (
       <>
-        <div className="page-head">
-          <p className="eyebrow">{formatLongDate(new Date())}</p>
-          <h1 className="title" style={{ marginTop: 4 }}>{greeting()}, {firstName}</h1>
+        <div className="ora-head">
+          <div>
+            <h1 className="title">{greeting()}, {firstName}</h1>
+            <p className="subtitle">{formatLongDate(new Date())}</p>
+          </div>
         </div>
-        <div className="stats" style={{ marginTop: 0 }}>
-          <div className="card stat"><strong className="tabular">{stats.pending}</strong><span>Kërkesa në pritje</span></div>
-          <div className="card stat"><strong className="tabular">{stats.today}</strong><span>Orë të konfirmuara sot</span></div>
-        </div>
-        <h2 className="section-title">Veprime</h2>
-        <div className="card list">
-          <QuickLink href="/instruktori" icon="panel" title="Paneli i instruktorit" text="Kërkesat dhe orët e reja" />
-          <QuickLink href="/oraret" icon="calendar" title="Të gjitha oraret" text="Pamja e kandidatëve" />
+
+        <div className="t-cols">
+          <section className="t-main" aria-labelledby="i-today">
+            <div className="t-head"><h2 id="i-today">Sot</h2></div>
+            <dl className="figures">
+              <div><dd className="tabular">{stats.pending}</dd><dt>Kërkesa në pritje</dt></div>
+              <div><dd className="tabular">{stats.today}</dd><dt>Orë të konfirmuara sot</dt></div>
+            </dl>
+          </section>
+          <section className="t-side" aria-labelledby="i-act">
+            <div className="t-head"><h2 id="i-act">Veprime</h2></div>
+            <div className="rows">
+              <QuickLink href="/instruktori" icon="panel" title="Paneli i instruktorit" text="Kërkesat dhe orët e reja" />
+              <QuickLink href="/oraret" icon="calendar" title="Të gjitha oraret" text="Pamja e kandidatëve" />
+            </div>
+          </section>
         </div>
       </>
     );
@@ -183,7 +193,7 @@ export default async function HomePage() {
   ]);
 
   const remaining = Math.max(0, progress.required - progress.done);
-  const when = (v) => formatDateTime(v).replace(/^(Sot|Nesër)/, (m) => m.toLowerCase());
+  const when = (v) => formatDateTime(v).replace(/^\p{Lu}/u, (m) => m.toLowerCase());
   const ACT = {
     raport: (a) => `Ora e ${formatDayLabel(a.starts_at).toLowerCase()} u përfundua · ${a.rating}/5`,
     konfirmuar: (a) => `${a.who} e konfirmoi orën ${when(a.starts_at)}`,
@@ -194,44 +204,44 @@ export default async function HomePage() {
 
   return (
     <>
-      <div className="page-head">
-        <p className="eyebrow">{formatLongDate(new Date())}</p>
-        <h1 className="title" style={{ marginTop: 4 }}>{greeting()}, {firstName}</h1>
-        <p className="subtitle">
-          {remaining === 0 ? 'I ke përfunduar orët praktike.' : `Edhe ${remaining} orë praktike deri te provimi.`}
-        </p>
+      <div className="ora-head">
+        <div>
+          <h1 className="title">{greeting()}, {firstName}</h1>
+          <p className="subtitle">
+            {remaining === 0 ? 'I ke përfunduar orët praktike.' : `Edhe ${remaining} orë praktike deri te provimi.`}
+          </p>
+        </div>
       </div>
 
-      <div className="home-grid">
-        <div className="home-main">
-          {next ? (
-            <div className="next">
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span className="eyebrow">Ora e radhës</span>
-                <span className="pill">{STATUS_LABELS[next.status]}</span>
+      <div className="t-cols">
+        <div className="t-main">
+          <section className={`next-free own${next ? '' : ' is-empty'}`} aria-labelledby="ownext">
+            <div className="nf-head">
+              <div className="nf-top">
+                <h2 id="ownext">Ora jote e radhës</h2>
+                {next && <span className="nf-live"><i />{next.status === 'konfirmuar' ? 'E konfirmuar' : 'Në pritje'}</span>}
               </div>
-              <div className="next-time tabular">{formatTime(next.starts_at)} – {formatEndTime(next.starts_at, next.duration_min)}</div>
-              <div className="next-date">{formatDayLabel(next.starts_at)}</div>
-              <div className="next-meta">
-                <span><Icon name="user" size={16} />{next.instructor_name}</span>
-                <span><Icon name="pin" size={16} />{next.meeting_point}</span>
-              </div>
+              {next ? (
+                <div className="nf-body">
+                  <div>
+                    <p className="nf-time">{formatTime(next.starts_at)}–{formatEndTime(next.starts_at, next.duration_min)}</p>
+                    <p className="nf-meta">{formatDayLabel(next.starts_at)} · {next.instructor_name} · {next.meeting_point}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="nf-empty">
+                  <p>Asnjë orë e planifikuar</p>
+                  <Link href="/oraret">Zgjidh një orë →</Link>
+                </div>
+              )}
+              <div className="nf-lane" />
             </div>
-          ) : (
-            <div className="card card-pad row" style={{ gap: 16 }}>
-              <span className="list-icon"><Icon name="car" size={20} /></span>
-              <div className="grow">
-                <strong>Asnjë orë e planifikuar</strong>
-                <div className="small muted">Zgjidh një orar që të përshtatet.</div>
-              </div>
-              <Link href="/oraret" className="btn btn-sm">Rezervo</Link>
-            </div>
-          )}
+          </section>
 
-          <section className="card card-pad">
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <h2 className="card-title">Orët praktike</h2>
-              <span className="tabular"><strong style={{ fontSize: 20 }}>{progress.done}</strong><span className="muted"> / {progress.required}</span></span>
+          <section className="sec" aria-labelledby="own-hours">
+            <div className="t-head">
+              <h2 id="own-hours">Orët praktike</h2>
+              <span className="tabular hours-count"><strong>{progress.done}</strong> / {progress.required}</span>
             </div>
             <div className="lesson-track" style={{ gridTemplateColumns: `repeat(${Math.min(progress.required, 30)}, 1fr)` }} aria-label={`${progress.done} nga ${progress.required} orë`}>
               {Array.from({ length: progress.required }, (_, i) => (
@@ -245,10 +255,10 @@ export default async function HomePage() {
             </div>
           </section>
 
-          <section className="card">
-            <h2 className="card-title card-pad" style={{ paddingBottom: 0 }}>Aktiviteti i fundit</h2>
+          <section className="sec" aria-labelledby="own-act">
+            <div className="t-head"><h2 id="own-act">Aktiviteti i fundit</h2></div>
             {activity.length === 0
-              ? <p className="card-pad small muted">Rezervimet dhe raportet e instruktorit do të shfaqen këtu.</p>
+              ? <p className="ora-foot" style={{ marginTop: 12 }}>Rezervimet dhe raportet e instruktorit do të shfaqen këtu.</p>
               : (
                 <ul className="timeline">
                   {activity.map((a, i) => (
@@ -263,28 +273,27 @@ export default async function HomePage() {
           </section>
         </div>
 
-        <aside className="home-side">
-          <section className="card card-pad">
-            <h2 className="card-title">Teoria</h2>
-            <TheoryProgress practicalDone={progress.done >= progress.required} />
+        <aside className="t-side" aria-label="Teoria dhe rezervimet">
+          <section aria-labelledby="own-theory">
+            <div className="t-head"><h2 id="own-theory">Teoria</h2></div>
+            <div style={{ marginTop: 12 }}><TheoryProgress practicalDone={progress.done >= progress.required} /></div>
             <Link href="/teoria" className="link small" style={{ marginTop: 10 }}>Vazhdo me mësimet <Icon name="chevronRight" size={14} /></Link>
           </section>
 
           {teacher && (
-            <section className="card card-pad row" style={{ gap: 12 }}>
-              <span className="avatar">{teacher.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-              <div className="grow">
-                <div className="small muted">Instruktori yt</div>
-                <strong>{teacher.name}</strong>
+            <section className="sec" aria-labelledby="own-teacher">
+              <div className="t-head"><h2 id="own-teacher">Instruktori yt</h2></div>
+              <div className="row-link" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                <span className="avatar">{initials(teacher.name)}</span>
+                <strong className="grow">{teacher.name}</strong>
+                <span className="small muted tabular">{teacher.lessons} orë</span>
               </div>
-              <span className="small muted tabular">{teacher.lessons} orë</span>
             </section>
           )}
 
-          <Link href="/rezervimet" className="card card-pad row side-link-card">
-            <Icon name="bookings" size={18} />
-            <span className="grow">Rezervimet dhe historiku</span>
-            <Icon name="chevronRight" size={16} className="chev" />
+          <Link href="/rezervimet" className="row-link all-bookings">
+            <span className="grow"><strong className="row-title">Rezervimet dhe historiku</strong></span>
+            <Icon name="chevronRight" className="chev" />
           </Link>
         </aside>
       </div>
