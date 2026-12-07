@@ -46,39 +46,35 @@ export default function Quiz({ testId, questions: source }) {
   if (finished) {
     const passed = percent >= 85;
     return (
-      <>
-        <div className="card card-pad" style={{ textAlign: 'center' }}>
-          <p className="eyebrow">Rezultati</p>
+      <div className="quiz">
+        <div className="q-result">
           <div className="score tabular">{percent}%</div>
-          <p className="muted">{score} nga {questions.length} të sakta</p>
-          <div className={`notice ${passed ? 'notice-ok' : 'notice-neutral'}`} style={{ marginTop: 16, justifyContent: 'center' }}>
-            {passed ? 'E kalove. Je në rrugë të mirë.' : 'Për të kaluar duhen të paktën 85%.'}
-          </div>
-          {best !== null && <p className="small muted">Më i miri yt: {best}%</p>}
-          <div className="grid-2" style={{ marginTop: 16 }}>
-            <Link href="/teoria" className="btn btn-secondary">Teoria</Link>
+          <p className={passed ? 'q-pass' : 'q-fail'}>{passed ? 'E kalove. Je në rrugë të mirë.' : 'Për të kaluar duhen të paktën 85%.'}</p>
+          <p className="muted">{score} nga {questions.length} të sakta{best !== null ? ` · Më i miri yt: ${best}%` : ''}</p>
+          <div className="q-actions">
             <button className="btn" onClick={restart}>Provo përsëri</button>
+            <Link href="/teoria" className="btn btn-secondary">Teoria</Link>
           </div>
         </div>
 
         {mistakes.length > 0 && (
           <>
-            <h2 className="section-title">Gabimet ({mistakes.length})</h2>
-            <div className="card list">
+            <h2 className="lesson-h">Gabimet ({mistakes.length})</h2>
+            <div className="rows">
               {mistakes.map((q, i) => (
-                <div key={i} className="card-pad row" style={{ alignItems: 'flex-start' }}>
+                <div key={i} className="sign-row">
                   {q.sign && <Sign code={q.sign} size={44} />}
-                  <div className="grow">
+                  <div>
                     <strong>{q.question}</strong>
-                    <div className="small" style={{ color: 'var(--ok)', marginTop: 4 }}>{q.options[q.correct]}</div>
-                    {q.explanation && <div className="small muted">{q.explanation}</div>}
+                    <p style={{ color: 'var(--ok)' }}>{q.options[q.correct]}</p>
+                    {q.explanation && <p>{q.explanation}</p>}
                   </div>
                 </div>
               ))}
             </div>
           </>
         )}
-      </>
+      </div>
     );
   }
 
@@ -91,7 +87,7 @@ export default function Quiz({ testId, questions: source }) {
   };
 
   return (
-    <div>
+    <div className="quiz">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span className="small muted tabular">Pyetja {index + 1} / {questions.length}</span>
         <span className="small muted tabular">{score} të sakta</span>
@@ -106,7 +102,10 @@ export default function Quiz({ testId, questions: source }) {
         const cls = picked === null ? '' : i === q.correct ? ' correct' : picked === i ? ' wrong' : '';
         return (
           <button key={i} className={`option${cls}`} onClick={() => choose(i)} disabled={picked !== null}>
-            <span className="key">{KEYS[i]}</span>{opt}
+            <span className="key" aria-hidden="true">{cls === ' correct' ? '✓' : cls === ' wrong' ? '✕' : KEYS[i]}</span>
+            {opt}
+            {cls === ' correct' && <span className="sr-only"> E saktë</span>}
+            {cls === ' wrong' && <span className="sr-only"> E gabuar</span>}
           </button>
         );
       })}

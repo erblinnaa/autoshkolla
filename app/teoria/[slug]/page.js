@@ -18,40 +18,45 @@ export default async function ChapterPage({ params }) {
   return (
     <>
       <Link href="/teoria" className="back"><Icon name="chevronLeft" size={18} />Teoria</Link>
-      <div className="page-head">
-        <p className="eyebrow">Kapitulli {index + 1}</p>
-        <h1 className="title" style={{ marginTop: 4 }}>{chapter.title}</h1>
-        <p className="subtitle">{chapter.summary}</p>
+      <div className="ora-head">
+        <div>
+          <p className="ch-num">Kapitulli {index + 1}</p>
+          <h1 className="title">{chapter.title}</h1>
+          <p className="subtitle">{chapter.summary}</p>
+        </div>
       </div>
 
-      {chapter.sections.map((s, i) => (
-        <section key={i}>
-          {s.heading && <h2 className="section-title">{s.heading}</h2>}
-          {s.text && <p className="lesson-text">{s.text}</p>}
-          {s.signs && (
-            <div className="card list">
-              {s.signs.map(([code, name, desc]) => (
-                <div key={code} className="card-pad row" style={{ alignItems: 'flex-start', gap: 14 }}>
-                  <Sign code={code} size={56} title={name} />
-                  <div className="grow">
-                    <strong>{name}</strong>
-                    <p className="small muted" style={{ marginTop: 2 }}>{desc}</p>
+      <div className="lesson">
+        {chapter.sections.map((s, i) => (
+          <section key={i}>
+            {s.heading && <h2 className="lesson-h">{s.heading}</h2>}
+            {s.text && <p className="lesson-text">{s.text}</p>}
+            {s.signs && (
+              <div className="rows">
+                {s.signs.map(([code, name, desc]) => (
+                  <div key={code} className="sign-row">
+                    <Sign code={code} size={56} title={name} />
+                    <div>
+                      <strong>{name}</strong>
+                      <p>{desc}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
 
-      <div style={{ marginTop: 24 }}>
-        {next ? (
-          <Link href={`/teoria/${next.slug}`} className="btn btn-secondary btn-block">
-            Kapitulli tjetër: {next.title} <Icon name="chevronRight" size={18} />
-          </Link>
-        ) : (
-          <Link href="/teoria/test/provim" className="btn btn-block">Bëj simulimin e provimit</Link>
-        )}
+        <div className="lesson-next">
+          {next ? (
+            <Link href={`/teoria/${next.slug}`} className="btn btn-secondary btn-block next-ch">
+              <span>Kapitulli tjetër →</span>
+              <small>{next.title}</small>
+            </Link>
+          ) : (
+            <Link href="/teoria/test/provim" className="btn btn-block">Bëj simulimin e provimit</Link>
+          )}
+        </div>
       </div>
     </>
   );

@@ -16,9 +16,11 @@ export default async function TestPage({ params }) {
   return (
     <>
       <Link href="/teoria" className="back"><Icon name="chevronLeft" size={18} />Teoria</Link>
-      <div className="page-head">
-        <h1 className="title">{test.title}</h1>
-        <p className="subtitle">{test.description}</p>
+      <div className="ora-head">
+        <div>
+          <h1 className="title">{test.title}</h1>
+          <p className="subtitle">{test.description}</p>
+        </div>
       </div>
       <Quiz testId={test.id} questions={test.questions} />
     </>
