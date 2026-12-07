@@ -57,18 +57,18 @@ export default async function LoginPage({ searchParams }) {
         )}
         {loginOptions.github && (
           <form action={go('github')}>
-            <button className="btn btn-dark btn-block"><Icon name="github" size={18} /> Vazhdo me GitHub</button>
+            <button className="btn btn-secondary btn-block"><Icon name="github" size={18} /> Vazhdo me GitHub</button>
           </form>
         )}
       </div>
 
       {loginOptions.demo && (
         <>
-          <h2 className="section-title" style={{ marginTop: 28 }}>Llogari demo <small>vetëm për prezantim</small></h2>
-          <div className="card list">
+          <div className="t-head" style={{ marginTop: 32 }}><h2>Llogari demo</h2><span>vetëm për prezantim</span></div>
+          <div className="rows">
             {Object.entries(DEMO_ACCOUNTS).map(([role, acc]) => (
               <form key={role} action={demo(role)}>
-                <button className="list-link" style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}>
+                <button className="row-link row-btn">
                   <span className="list-icon"><Icon name={role === 'admin' ? 'panel' : role === 'instruktor' ? 'car' : 'user'} size={18} /></span>
                   <span className="grow"><strong>{acc.name}</strong><span className="small muted" style={{ display: 'block', textTransform: 'capitalize' }}>{role}</span></span>
                   <Icon name="chevronRight" className="chev" />

@@ -29,7 +29,7 @@ export function RegisterForm() {
         <input className="input" name="email" type="email" autoComplete="email" required /></label>
       <label><span className="field-label">Fjalëkalimi</span>
         <input className="input" name="password" type="password" autoComplete="new-password" required minLength={8} />
-        <span className="small muted">Të paktën 8 shenja, me të paktën një numër.</span></label>
+        <span className="small muted">Të paktën 8 karaktere, me të paktën një numër.</span></label>
       <button className="btn btn-block" disabled={pending}>{pending ? 'Duke krijuar…' : 'Krijo llogarinë'}</button>
     </form>
   );

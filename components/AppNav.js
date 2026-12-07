@@ -5,6 +5,9 @@ import { usePathname } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { navFor, isActive } from '@/lib/nav';
 
+// Faqet e hyrjes/regjistrimit: skeda "Hyr" mbetet aktive dhe butonat e kokës fshihen në desktop
+const AUTH_PATHS = ['/hyr', '/regjistrohu', '/ftesa'];
+
 function initials(name = '') {
   return name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }
@@ -17,6 +20,7 @@ export default function AppNav({ user, account }) {
   const pathname = usePathname();
   const items = navFor(user?.role);
   // Në desktop, "Hyr" dhe "Profili" janë në të djathtë, jo mes lidhjeve
+  const onAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const links = items.filter((i) => i.href !== '/hyr' && i.href !== '/profili');
 
   return (
@@ -38,7 +42,7 @@ export default function AppNav({ user, account }) {
             })}
           </nav>
           <div className="site-actions">
-            {user ? (
+            {onAuthPage && !user ? null : user ? (
               <>
                 <Link href="/profili" className="site-user">
                   {user.image
@@ -60,7 +64,7 @@ export default function AppNav({ user, account }) {
 
       <nav className="tabbar" aria-label="Navigimi kryesor" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
-          const active = isActive(item.href, pathname);
+          const active = isActive(item.href, pathname) || (item.href === '/hyr' && onAuthPage);
           return (
             <Link key={item.href} href={item.href} className={active ? 'tab active' : 'tab'} aria-current={active ? 'page' : undefined}>
               <Icon name={item.icon} size={22} />
