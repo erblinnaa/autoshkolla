@@ -98,104 +98,119 @@ export default function InstructorPanel() {
   const pending = bookings.filter((b) => b.status === 'ne_pritje' && new Date(b.starts_at) > new Date());
   const others = bookings.filter((b) => !pending.includes(b));
 
+  const histStatus = (b) => (b.has_report
+    ? <span className="st st-ok"><i />Përfunduar</span>
+    : b.status === 'konfirmuar' ? <span className="st st-ok"><i />E konfirmuar</span>
+    : b.status === 'refuzuar' ? <span className="st st-bad">Refuzuar</span>
+    : <span className="st st-taken">{STATUS_LABELS[b.status]}</span>);
+
   return (
-    <>
-      <NotificationToggle text="Merr njoftim kur një kandidat kërkon orë te ti." />
-      <div className="segmented" role="group">
-        <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Kërkesat ({pending.length})</button>
-        <button aria-pressed={tab === 'lessons'} onClick={() => setTab('lessons')}>Orët e mia</button>
-        <button aria-pressed={tab === 'new'} onClick={() => setTab('new')}>Orë e re</button>
-        <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>Historiku</button>
-      </div>
-
-      {message && <div className={`notice notice-${message.type}`}>{message.text}</div>}
-
-      {tab === 'requests' && (pending.length === 0 ? (
-        <div className="card empty">
-          <span className="list-icon"><Icon name="check" size={22} /></span>
-          <strong>Asnjë kërkesë e re</strong>
-          <p>Kërkesat e reja shfaqen këtu automatikisht.</p>
+    <div className="t-cols">
+      <section className="t-main" aria-label="Paneli">
+        <div className="tabs" role="group" aria-label="Seksionet">
+          <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Kërkesat ({pending.length})</button>
+          <button aria-pressed={tab === 'lessons'} onClick={() => setTab('lessons')}>Orët e mia</button>
+          <button aria-pressed={tab === 'new'} onClick={() => setTab('new')}>Orë e re</button>
+          <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>Historiku</button>
         </div>
-      ) : (
-        <div className="card list">
-          {pending.map((b) => (
-            <div key={b.id} className="card-pad">
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <div>
-                  <div className="muted small">{formatDayLabel(b.starts_at)}</div>
-                  <div className="tabular" style={{ fontSize: 18, fontWeight: 750 }}>
-                    {formatTime(b.starts_at)} – {formatEndTime(b.starts_at, b.duration_min)}
+
+        {message && <div className={`notice notice-${message.type}`} style={{ marginTop: 16 }}>{message.text}</div>}
+
+        {tab === 'requests' && (pending.length === 0 ? (
+          <div className="ora-empty">
+            <div>
+              <p>Asnjë kërkesë e re</p>
+              <small>Kërkesat e reja shfaqen këtu automatikisht.</small>
+            </div>
+          </div>
+        ) : (
+          <div className="rows">
+            {pending.map((b) => (
+              <div key={b.id} className="bk">
+                <div className="bk-line bk-two">
+                  <div className="bk-when">
+                    <span className="bk-day">{formatDayLabel(b.starts_at)}</span>
+                    <span className="bk-time tabular">{formatTime(b.starts_at)}–{formatEndTime(b.starts_at, b.duration_min)}</span>
+                  </div>
+                  <div className="bk-meta">
+                    <span><Icon name="user" size={14} />{b.candidate_name}</span>
+                    <span><Icon name="pin" size={14} />{b.meeting_point}</span>
+                  </div>
+                  <div className="bk-status"><span className="st st-wait"><i />Në pritje</span></div>
+                  <div className="bk-act">
+                    <button className="ora-btn ora-btn-quiet" disabled={busyId === b.id} onClick={() => respond(b.id, 'refuzo')}>Refuzo</button>
+                    <button className="ora-btn ora-btn-main" disabled={busyId === b.id} onClick={() => respond(b.id, 'konfirmo')}>Konfirmo</button>
                   </div>
                 </div>
-                <span className="pill pill-ne_pritje">Në pritje</span>
               </div>
-              <div className="slot-meta" style={{ marginTop: 8 }}><Icon name="user" size={14} />{b.candidate_name}</div>
-              <div className="slot-meta"><Icon name="pin" size={14} />{b.meeting_point}</div>
-              <div className="grid-2" style={{ marginTop: 12 }}>
-                <button className="btn btn-sm btn-secondary" disabled={busyId === b.id} onClick={() => respond(b.id, 'refuzo')}>Refuzo</button>
-                <button className="btn btn-sm btn-ok" disabled={busyId === b.id} onClick={() => respond(b.id, 'konfirmo')}>Konfirmo</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-
-      {tab === 'lessons' && <MyLessons />}
-
-      {tab === 'new' && (
-        <form className="card card-pad" onSubmit={createSlot}>
-          <label className="field">
-            <span className="field-label">Data dhe ora</span>
-            <input className="input" name="startsAt" type="datetime-local" required />
-          </label>
-          <div className="grid-2 field">
-            <label>
-              <span className="field-label">Kohëzgjatja</span>
-              <select className="input" name="durationMin" defaultValue="45">
-                {[30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
-              </select>
-            </label>
-            <label>
-              <span className="field-label">Kategoria</span>
-              <select className="input" name="category" defaultValue="B">
-                {['A', 'B', 'C', 'D'].map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </label>
+            ))}
           </div>
-          <label className="field">
-            <span className="field-label">Pika e takimit</span>
-            <input className="input" name="meetingPoint" placeholder="p.sh. Fushë Kosovë, para Komunës" required minLength={3} maxLength={120} />
-          </label>
-          <div className="field row" style={{ justifyContent: 'space-between' }}>
-            <span className="small muted">
-              {coords.lat ? `Lokacioni: ${coords.lat}, ${coords.lng}` : 'Lokacioni (opsional)'}
-            </span>
-            <button type="button" className="link small" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={useMyLocation}>
-              <Icon name="pin" size={14} /> Përdor lokacionin tim
+        ))}
+
+        {tab === 'lessons' && <MyLessons />}
+
+        {tab === 'new' && (
+          <form className="pform" onSubmit={createSlot}>
+            <label className="field">
+              <span className="field-label">Data dhe ora</span>
+              <input className="input" name="startsAt" type="datetime-local" required />
+            </label>
+            <div className="grid-2 field">
+              <label>
+                <span className="field-label">Kohëzgjatja</span>
+                <select className="input" name="durationMin" defaultValue="45">
+                  {[30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="field-label">Kategoria</span>
+                <select className="input" name="category" defaultValue="B">
+                  {['A', 'B', 'C', 'D'].map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">Pika e takimit</span>
+              <input className="input" name="meetingPoint" placeholder="p.sh. Fushë Kosovë, para Komunës" required minLength={3} maxLength={120} />
+            </label>
+            <div className="field row" style={{ justifyContent: 'space-between' }}>
+              <span className="small muted">
+                {coords.lat ? `Lokacioni: ${coords.lat}, ${coords.lng}` : 'Lokacioni (opsional)'}
+              </span>
+              <button type="button" className="link small" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={useMyLocation}>
+                <Icon name="pin" size={14} /> Përdor lokacionin tim
+              </button>
+            </div>
+            <button className="btn btn-block" style={{ marginTop: 18 }} disabled={saving}>
+              <Icon name="plus" size={18} /> {saving ? 'Duke ruajtur…' : 'Publiko orën'}
             </button>
-          </div>
-          <button className="btn btn-block" style={{ marginTop: 18 }} disabled={saving}>
-            <Icon name="plus" size={18} /> {saving ? 'Duke ruajtur…' : 'Publiko orën'}
-          </button>
-        </form>
-      )}
+          </form>
+        )}
 
-      {tab === 'history' && (others.length === 0 ? (
-        <p className="muted">Ende nuk ka histori.</p>
-      ) : (
-        <div className="card list">
-          {others.map((b) => (
-            <div key={b.id} className="slot">
-              <div className="slot-time tabular">
-                <strong>{formatTime(b.starts_at)}</strong>
-                <span>{formatDayLabel(b.starts_at)}</span>
+        {tab === 'history' && (others.length === 0 ? (
+          <div className="ora-empty"><div><p>Ende nuk ka histori</p><small>Orët e kaluara dhe kërkesat e përfunduara shfaqen këtu.</small></div></div>
+        ) : (
+          <div className="rows">
+            {others.map((b) => (
+              <div key={b.id} className="bk">
+                <div className="bk-line">
+                  <div className="bk-when">
+                    <span className="bk-day">{formatDayLabel(b.starts_at)}</span>
+                    <span className="bk-time tabular">{formatTime(b.starts_at)}–{formatEndTime(b.starts_at, b.duration_min)}</span>
+                  </div>
+                  <div className="bk-meta"><span><Icon name="user" size={14} />{b.candidate_name}</span></div>
+                  <div className="bk-status">{histStatus(b)}</div>
+                </div>
               </div>
-              <div className="grow slot-name truncate">{b.candidate_name}</div>
-              <span className={`pill ${b.has_report ? 'pill-konfirmuar' : `pill-${b.status}`}`} style={{ marginRight: 8 }}>{b.has_report ? 'Përfunduar' : STATUS_LABELS[b.status]}</span>
-            </div>
-          ))}
-        </div>
-      ))}
-    </>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <aside className="t-side" aria-labelledby="ip-notif">
+        <div className="t-head"><h2 id="ip-notif">Njoftimet</h2></div>
+        <div style={{ marginTop: 12 }}><NotificationToggle showStatus text="Merr njoftim kur një kandidat kërkon orë te ti." /></div>
+      </aside>
+    </div>
   );
 }
