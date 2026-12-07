@@ -54,12 +54,12 @@ test('kandidati NUK mund ta konfirmojë rezervimin e vet (403)', () => {
 });
 
 test('admini mund ta refuzojë', () => {
-  assert.equal(checkBookingAction(booking, 'refuzo', admin).newStatus, 'refuzuar');
+  assert.equal(checkBookingAction(booking, 'refuzo', admin, NOW).newStatus, 'refuzuar');
 });
 
 test('vetëm pronari e anulon rezervimin', () => {
-  assert.equal(checkBookingAction(booking, 'anulo', kandidat).newStatus, 'anuluar');
-  assert.equal(checkBookingAction(booking, 'anulo', tjeterKandidat).httpStatus, 403);
+  assert.equal(checkBookingAction(booking, 'anulo', kandidat, NOW).newStatus, 'anuluar');
+  assert.equal(checkBookingAction(booking, 'anulo', tjeterKandidat, NOW).httpStatus, 403);
 });
 
 test('rezervimi i refuzuar nuk mund të konfirmohet më (409)', () => {
