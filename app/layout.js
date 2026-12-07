@@ -13,6 +13,7 @@ export const metadata = {
   title: 'Autoshkolla',
   description: 'Rezervo orët e vozitjes dhe përgatitu për provimin teorik.',
   manifest: '/manifest.webmanifest',
+  icons: { icon: '/icon.svg' }, // pa këtë shfletuesi kërkon /favicon.ico (404)
   appleWebApp: { capable: true, title: 'Autoshkolla', statusBarStyle: 'default' },
 };
 
