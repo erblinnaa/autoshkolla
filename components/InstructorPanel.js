@@ -17,6 +17,8 @@ export default function InstructorPanel() {
   const [busyId, setBusyId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [coords, setCoords] = useState({ lat: '', lng: '' });
+  const [locating, setLocating] = useState(false);
+  const meetingRef = useRef(null);
   const lastRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -89,9 +91,17 @@ export default function InstructorPanel() {
   }
 
   function useMyLocation() {
-    navigator.geolocation?.getCurrentPosition(
-      (p) => setCoords({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) }),
-      () => setMessage({ type: 'error', text: 'Lokacioni nuk u lejua ose nuk u gjet.' }),
+    if (!navigator.geolocation) return setMessage({ type: 'error', text: 'Pajisja nuk e mbështet lokacionin.' });
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setCoords({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) });
+        // Koordinatat nuk kthehen në adresë (pa shërbim të jashtëm); nëse fusha është bosh, plotësohet me tekst të qartë
+        if (meetingRef.current && !meetingRef.current.value.trim()) meetingRef.current.value = 'Vendndodhja ime (në hartë)';
+        setLocating(false);
+      },
+      () => { setMessage({ type: 'error', text: 'Lokacioni nuk u lejua ose nuk u gjet.' }); setLocating(false); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   }
 
@@ -171,15 +181,21 @@ export default function InstructorPanel() {
             </div>
             <label className="field">
               <span className="field-label">Pika e takimit</span>
-              <input className="input" name="meetingPoint" placeholder="p.sh. Fushë Kosovë, para Komunës" required minLength={3} maxLength={120} />
+              <input ref={meetingRef} className="input" name="meetingPoint" placeholder="p.sh. Fushë Kosovë, para Komunës" required minLength={3} maxLength={120} />
             </label>
             <div className="field row" style={{ justifyContent: 'space-between' }}>
-              <span className="small muted">
-                {coords.lat ? `Lokacioni: ${coords.lat}, ${coords.lng}` : 'Lokacioni (opsional)'}
+              <span className="small" style={{ color: coords.lat ? 'var(--ok)' : 'var(--muted)', fontWeight: coords.lat ? 600 : 400 }}>
+                {coords.lat ? '✓ Lokacioni u ruajt. Kandidati e sheh në hartë.' : 'Lokacioni në hartë (opsional)'}
               </span>
-              <button type="button" className="link small" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={useMyLocation}>
-                <Icon name="pin" size={14} /> Përdor lokacionin tim
-              </button>
+              {coords.lat ? (
+                <button type="button" className="link small" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => setCoords({ lat: '', lng: '' })}>
+                  Hiq
+                </button>
+              ) : (
+                <button type="button" className="link small" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={useMyLocation} disabled={locating}>
+                  <Icon name="pin" size={14} /> {locating ? 'Duke kërkuar…' : 'Përdor lokacionin tim'}
+                </button>
+              )}
             </div>
             <button className="btn btn-block" style={{ marginTop: 18 }} disabled={saving}>
               <Icon name="plus" size={18} /> {saving ? 'Duke ruajtur…' : 'Publiko orën'}
