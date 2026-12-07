@@ -30,8 +30,8 @@ export default async function InvitePage({ params }) {
     return (
       <div className="auth-wrap">
         <h1 className="title">Ftesë për instruktor</h1>
-        <div className="notice notice-error" style={{ marginTop: 16 }}>{CLOSED[status]}</div>
-        <p className="small muted">Kërkoji administratorit të autoshkollës një link të ri.</p>
+        <div className="notice notice-error" style={{ margin: '16px 0' }}>{CLOSED[status]}</div>
+        <p className="small muted" style={{ margin: "0 0 16px" }}>Kërkoji administratorit të autoshkollës një link të ri.</p>
         <Link className="btn btn-secondary btn-block" href="/">Kthehu në ballinë</Link>
       </div>
     );
@@ -40,21 +40,20 @@ export default async function InvitePage({ params }) {
   const sameEmail = user && normalizeEmail(user.email) === invite.email;
   return (
     <div className="auth-wrap">
-      <p className="eyebrow">Ftesë</p>
-      <h1 className="title" style={{ marginTop: 4 }}>Bashkohu si instruktor</h1>
+      <h1 className="title">Bashkohu si instruktor</h1>
       <p className="subtitle" style={{ marginBottom: 20 }}>
         Ftesa është për <strong>{invite.email}</strong> dhe vlen deri më {formatDateTime(invite.expires_at)}.
       </p>
 
       {user && sameEmail && (
-        <div className="card card-pad stack-10">
+        <div className="stack-10">
           <p style={{ margin: 0 }}>Je kyçur si <strong>{user.name}</strong>. Prano ftesën me këtë llogari.</p>
           <InviteExistingButton token={token} />
         </div>
       )}
 
       {user && !sameEmail && (
-        <div className="card card-pad stack-10">
+        <div className="stack-10">
           <p style={{ margin: 0 }}>Je kyçur me një llogari tjetër ({user.email || user.name}). Dil për ta pranuar ftesën me <strong>{invite.email}</strong>.</p>
           <form action={async () => { 'use server'; await signOut({ redirectTo: `/ftesa/${token}` }); }}>
             <LogoutButton block />
@@ -64,7 +63,7 @@ export default async function InvitePage({ params }) {
 
       {!user && (
         <>
-          <div className="card card-pad"><InviteNewForm token={token} email={invite.email} /></div>
+          <InviteNewForm token={token} email={invite.email} />
           <p className="small muted" style={{ textAlign: 'center', marginTop: 16 }}>
             Ke llogari me këtë email (p.sh. Google)?{' '}
             <Link className="link" href={`/hyr?callbackUrl=${encodeURIComponent('/ftesa/' + token)}`}>Hyr dhe prano ftesën</Link>
