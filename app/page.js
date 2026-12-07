@@ -2,13 +2,19 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, isInstructor } from '@/lib/user';
 import { sql } from '@/lib/db';
-import { formatTime, formatEndTime, formatDayLabel, formatDateTime, formatLongDate, greeting } from '@/lib/format';
+import { dayKey, formatTime, formatEndTime, formatDayLabel, formatDateTime, formatLongDate, greeting } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/validation';
 import Icon from '@/components/Icon';
 import TheoryProgress from '@/components/TheoryProgress';
 import { getCandidateProgress } from '@/lib/progress';
+import { getUpcomingSlots } from '@/lib/queries';
+import { CHAPTERS } from '@/lib/theory';
+import Sign from '@/components/Sign';
 
 export const dynamic = 'force-dynamic';
+
+const COVER = { 'shenjat-e-rrezikut': 'rrezik', 'shenjat-e-ndalimit': 'ndalim-hyrje', perparesia: 'jep-perparesi', siguria: 'parking' };
+const SHORT = { 'shenjat-e-rrezikut': 'Rreziku', 'shenjat-e-ndalimit': 'Ndalimi', perparesia: 'Përparësia', siguria: 'Siguria' };
 
 function QuickLink({ href, icon, title, text }) {
   return (
@@ -27,19 +33,96 @@ export default async function HomePage() {
   const user = await getCurrentUser();
 
   if (!user) {
+    const slots = await getUpcomingSlots(null);
+    const free = slots.filter((s) => !s.is_taken);
+    const first = free[0] ?? null;
+    // Më pas: orët e lira të ardhshme (në të njëjtën ditë me të parën, nëse ka)
+    const sameDay = first ? free.slice(1).filter((s) => dayKey(s.starts_at) === dayKey(first.starts_at)) : [];
+    const more = (sameDay.length ? sameDay : free.slice(1)).slice(0, 4);
+    const moreLabel = first && sameDay.length ? `Më pas ${formatDayLabel(first.starts_at).toLowerCase()}` : 'Më pas';
+
     return (
-      <>
-        <div className="page-head">
-          <p className="eyebrow">Autoshkolla</p>
-          <h1 className="title" style={{ fontSize: 28, marginTop: 6 }}>Orët e vozitjes, pa thirrje telefonike.</h1>
-          <p className="subtitle">Shiko oraret e lira, rezervo në pak sekonda dhe merr njoftim kur instruktori konfirmon.</p>
+      <div className="hp">
+        <div className="hp-main">
+          <section className="hp-intro">
+            <h1 className="hp-title">Orët e vozitjes,<br />pa thirrje telefonike.</h1>
+            <p className="hp-lead">Shiko oraret e lira, rezervo në pak sekonda dhe merr njoftim kur instruktori konfirmon.</p>
+            <div className="hp-cta">
+              <Link href="/oraret" className="btn btn-lg hp-cta-main">Shiko oraret e lira</Link>
+              <Link href="/teoria" className="hp-link">Ushtro teorinë →</Link>
+            </div>
+            <ol className="steps" aria-label="Si funksionon">
+              <li><span className="step-row"><span className="step-dot filled">1</span><span className="step-line" /></span><strong>Zgjidh orën</strong><span>nga oraret e lira të instruktorit</span></li>
+              <li><span className="step-row"><span className="step-dot">2</span><span className="step-line" /></span><strong>Instruktori konfirmon</strong><span>dhe ti merr njoftim</span></li>
+              <li><span className="step-row"><span className="step-dot">3</span></span><strong>Dil në rrugë</strong><span>në kohën e rezervuar</span></li>
+            </ol>
+          </section>
+
+          <section className={`next-free${first ? "" : " is-empty"}`} aria-labelledby="lira">
+            <div className="nf-head">
+              <div className="nf-top">
+                <h2 id="lira">Ora e lirë e radhës</h2>
+                <span className="nf-live"><i />Live</span>
+              </div>
+              {first ? (
+                <div className="nf-body">
+                  <div>
+                    <p className="nf-time">{formatTime(first.starts_at)}</p>
+                    <p className="nf-meta">{formatDayLabel(first.starts_at)} · {first.instructor_name} · {first.duration_min} min</p>
+                  </div>
+                  <Link href={`/oraret/${first.id}`} className="nf-book">Rezervo</Link>
+                </div>
+              ) : (
+                <div className="nf-empty">
+                  <p>Nuk ka orë të lira për momentin</p>
+                  <Link href="/oraret">Shiko oraret e javës →</Link>
+                </div>
+              )}
+              <div className="nf-lane" />
+            </div>
+            {first && (
+              <>
+                {more.length > 0 && (
+                  <div className="nf-more">
+                    <p className="nf-more-label">{moreLabel}</p>
+                    {more.map((s) => (
+                      <Link key={s.id} href={`/oraret/${s.id}`} className="nf-row">
+                        <span className="nf-row-time">{formatTime(s.starts_at)}</span>
+                        <span className="nf-row-who">{s.instructor_name}<span className="dur"> · {s.duration_min} min</span></span>
+                        <span className="nf-row-go">Rezervo →</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                <Link href="/oraret" className="nf-all">Të gjitha oraret e javës →</Link>
+              </>
+            )}
+          </section>
         </div>
-        <div className="card list">
-          <QuickLink href="/oraret" icon="calendar" title="Oraret e lira" text="Të përditësuara në kohë reale" />
-          <QuickLink href="/teoria" icon="book" title="Teoria" text="Mësime, shenja dhe teste" />
-        </div>
-        <p className="muted small" style={{ marginTop: 16 }}><a className="link" href="/hyr">Hyr</a> për të rezervuar.</p>
-      </>
+
+        <hr className="hp-rule" />
+
+        <section className="hp-theory" aria-labelledby="theory-h">
+          <div className="theory-head">
+            <h2 id="theory-h">Teoria për provimin</h2>
+            <Link href="/teoria/test/provim" className="theory-start">Fillo testin →</Link>
+            <Link href="/teoria" className="theory-note">Të gjitha →</Link>
+          </div>
+          <p className="theory-sub">{CHAPTERS.length} kapituj · funksionon edhe pa internet</p>
+          <div className="theory-grid">
+            {CHAPTERS.map((c, i) => (
+              <Link key={c.slug} href={`/teoria/${c.slug}`} className="theory-card" aria-label={`Kapitulli ${i + 1}: ${c.title}`}>
+                <Sign code={COVER[c.slug]} size={34} />
+                <span className="theory-text">
+                  <small>Kapitulli {i + 1}</small>
+                  <strong>{c.title}</strong>
+                </span>
+                <span className="theory-short" aria-hidden="true">{SHORT[c.slug]}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
     );
   }
 
