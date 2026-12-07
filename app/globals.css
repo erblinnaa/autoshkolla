@@ -498,3 +498,115 @@ img.avatar { object-fit: cover; }
   .theory-card svg { flex: none; }
 }
 @media (min-width: 1024px) { .next-free { align-self: flex-start; } }
+
+/* ---------- Oraret ---------- */
+.ora-head { display: block; }
+.ora-head .title { font-size: 28px; letter-spacing: -0.02em; font-weight: 800; }
+.ora-head .subtitle { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
+.ora-head .live { display: none; }
+
+.daybar {
+  margin-top: 18px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 5); gap: 6px;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px;
+}
+.daybar::-webkit-scrollbar { display: none; }
+.day {
+  scroll-snap-align: start; font: inherit; cursor: pointer; padding: 8px 0; text-align: center;
+  background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+}
+.day span { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+.day strong { display: block; font-size: 18px; font-weight: 800; }
+.day-sub { display: flex; align-items: center; justify-content: center; height: 12px; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 600; color: #8A918B; }
+.day-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.day.sel .day-sub { color: var(--bg); opacity: 0.85; }
+.day.sel .day-dot { background: var(--accent); }
+.day.sel { background: var(--brand); color: var(--bg); border-color: var(--brand); padding: 9px 0; }
+.day.sel span { color: var(--bg); opacity: 0.85; }
+
+.ora-cols { margin-top: 22px; }
+.ora-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ora-day-head h2 { font-size: 16px; font-weight: 800; }
+.ora-tools { display: flex; gap: 14px; flex-wrap: wrap; }
+.ora-tool { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ora-tool:hover, .ora-tool[aria-pressed='true'] { color: var(--brand); }
+.ora-list { margin-top: 8px; border-top: 1px solid var(--line); }
+.ora-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'time act' 'status act'; align-items: center; column-gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ora-time { grid-area: time; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ora-who { display: none; }
+.ora-status { grid-area: status; margin-top: 2px; }
+.ora-act { grid-area: act; display: flex; justify-content: flex-end; }
+.ora-star { display: none; }
+.ora-row.faded .ora-time { color: #9AA09B; }
+.st { display: inline-block; font-size: 13px; font-weight: 700; }
+.st i { display: inline-block; vertical-align: 1px; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+.st-free { color: var(--ok); } .st-free i { border: 2px solid var(--ok); }
+.st-wait { color: var(--warn); } .st-wait i { background: var(--pending); }
+.st-ok { color: var(--brand); } .st-ok i { background: var(--brand); }
+.st-taken { color: #6F766F; }
+/* Në telefon emri/shënimi del pas statusit, si te mockup-i */
+.m-only { font-weight: 700; }
+.ora-btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.ora-btn-main { padding: 12px 16px; font-weight: 700; color: var(--bg); background: var(--brand); border: 0; }
+.ora-btn-main:hover { background: var(--brand-ink); }
+.ora-btn-quiet { padding: 11px 14px; font-weight: 600; color: var(--ink-2); background: transparent; border: 1px solid var(--line-strong); }
+.ora-btn-quiet:hover { background: var(--surface-2); }
+.ora-btn-danger { padding: 11px 14px; font-weight: 700; color: #fff; background: var(--danger); border: 1px solid var(--danger); }
+.ora-btn-line { padding: 9px 14px; font-weight: 700; color: var(--brand); background: transparent; border: 1px solid #C9D6CE; }
+.ora-btn-line:hover { background: var(--brand-soft); }
+.ora-confirm { display: flex; gap: 6px; }
+.ora-note { font-size: 14px; color: var(--muted); }
+
+.ora-empty { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 10px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ora-empty > div { flex: 1 1 220px; }
+.ora-empty p { font-size: 14px; font-weight: 700; }
+.ora-empty small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.e-long { display: none; }
+
+.ora-side { display: none; }
+.ora-side h2 { font-size: 15px; font-weight: 800; }
+.mine-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.mine-list li { padding-bottom: 14px; }
+.mine-list li + li { padding-top: 14px; border-top: 1px solid #EEEBE3; }
+.mine-list li:last-child { padding-bottom: 0; }
+.mine-list p { font-size: 15px; font-weight: 700; }
+.mine-list span { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; }
+.mine-ok { color: var(--brand); } .mine-wait { color: var(--warn); }
+.ora-foot { margin-top: 28px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+.ora-allbk { display: inline-block; margin-top: 16px; font-size: 13px; font-weight: 700; color: var(--brand); }
+
+@media (min-width: 1024px) {
+  .ora-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  .ora-head .title { font-size: 40px; }
+  .ora-head .subtitle { margin-top: 8px; font-size: 17px; }
+  .ora-head .live { display: inline-flex; font-size: 13px; }
+
+  .daybar { margin-top: 32px; grid-auto-columns: 1fr; gap: 0; overflow: hidden; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .day { padding: 14px 8px; border: 0; border-radius: 0; background: #fff; }
+  .day + .day { border-left: 1px solid #EEEBE3; }
+  .day span { font-size: 12px; } .day strong { font-size: 20px; }
+  .day:hover:not(.sel) { background: var(--surface-2); }
+    .day.sel, .day.sel:hover { padding: 14px 8px; background: var(--brand); }
+
+  .ora-cols { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .ora-main { flex: 999 1 560px; min-width: 0; }
+  .ora-day-head h2 { font-size: 18px; }
+  .ora-tool { font-size: 13px; }
+  .ora-list { margin-top: 14px; border-top-color: var(--line); }
+  .ora-row { display: flex; gap: 20px; padding: 16px 0; }
+  .ora-time { grid-area: auto; width: 132px; flex: none; font-size: 18px; white-space: nowrap; }
+  .ora-who { display: block; flex: 1; min-width: 0; font-size: 15px; color: var(--ink-2); }
+  .ora-row.faded .ora-who { color: #9AA09B; }
+  .ora-status { width: 120px; flex: none; margin: 0; }
+  .ora-act { min-width: 92px; justify-content: flex-end; }
+  .ora-btn-main { padding: 10px 16px; }
+  .ora-btn-quiet { padding: 9px 15px; }
+  .ora-btn-danger { padding: 9px 15px; }
+  .ora-star { display: grid; width: 36px; height: 36px; margin-left: -8px; }
+  .ora-empty { margin-top: 24px; max-width: 560px; padding: 18px 20px; }
+  .ora-empty p { font-size: 15px; }
+  .ora-empty small { font-size: 14px; }
+  .e-long { display: inline; } .e-short { display: none; }
+  .m-only { display: none; }
+
+  .ora-side { display: block; flex: 1 1 280px; min-width: 0; margin-top: 0; padding: 0 0 0 32px; border-top: 0; border-left: 1px solid var(--line); }
+}
