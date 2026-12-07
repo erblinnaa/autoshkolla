@@ -20,7 +20,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#F4F4F0',
+  themeColor: '#F7F5EF',
 };
 
 export default async function RootLayout({ children }) {
@@ -32,13 +32,13 @@ export default async function RootLayout({ children }) {
         {loginOptions.demo && (
           <div className="demo-banner" role="status">Modalitet demo · të dhënat janë fiktive</div>
         )}
-        <AppNav user={user ? { name: user.name, image: user.image, role: user.role } : null} />
+        <AppNav user={user ? { name: user.name, image: user.image, role: user.role } : null} account={user ? <AuthButton user={user} /> : null} />
         <header className="topbar">
           <Link href="/" className="brand" aria-label="Autoshkolla, ballina">
             <span className="brand-mark">A</span>
             <span className="brand-name">Autoshkolla</span>
           </Link>
-          <AuthButton user={user} />
+          {user && <AuthButton user={user} />}
         </header>
 
         <main className="page">{children}</main>

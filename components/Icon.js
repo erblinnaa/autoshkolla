@@ -2,8 +2,8 @@ const PATHS = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   calendar: (
     <>
-      <rect x="3" y="4.5" width="18" height="16.5" rx="2" />
-      <path d="M16 2.5v4M8 2.5v4M3 10h18" />
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
   bookings: (
@@ -15,15 +15,15 @@ const PATHS = {
   ),
   book: (
     <>
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
-      <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+      <path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z" />
+      <path d="M8 20V8" />
     </>
   ),
   panel: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />,
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-3.9 3.6-6 8-6s8 2.1 8 6" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
     </>
   ),
   pin: (
@@ -69,7 +69,7 @@ const PATHS = {
   ),
 };
 
-export default function Icon({ name, size = 20, filled = false, strokeWidth = 1.75, className, ...rest }) {
+export default function Icon({ name, size = 20, filled = false, strokeWidth = 1.8, className, ...rest }) {
   return (
     <svg
       width={size}

@@ -33,8 +33,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
-  // Treguesi i Next.js (vetëm në dev) mos ta mbulojë kartën e përdoruesit në sidebar
-  devIndicators: { position: 'bottom-right' },
+  devIndicators: false, // pa treguesin e Next.js në dev
   poweredByHeader: false, // mos trego "X-Powered-By: Next.js"
   async headers() {
     return [
