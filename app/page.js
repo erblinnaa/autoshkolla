@@ -47,6 +47,10 @@ export default async function HomePage() {
           <section className="hp-intro">
             <h1 className="hp-title">Orët e vozitjes,<br />pa thirrje telefonike.</h1>
             <p className="hp-lead">Shiko oraret e lira, rezervo në pak sekonda dhe merr njoftim kur instruktori konfirmon.</p>
+            <div className="hp-auth">
+              <Link href="/regjistrohu" className="btn">Krijo llogari</Link>
+              <Link href="/hyr" className="btn btn-secondary">Hyr</Link>
+            </div>
             <div className="hp-cta">
               <Link href="/oraret" className="btn btn-lg hp-cta-main">Shiko oraret e lira</Link>
               <Link href="/teoria" className="hp-link">Ushtro teorinë →</Link>
