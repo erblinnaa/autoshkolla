@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db';
 import { getCurrentUser } from '@/lib/user';
-import { parseId, checkRoleChange, checkRequiredLessons } from '@/lib/validation';
+import { parseId, checkRoleChange, checkRequiredLessons, checkPrimaryInstructor, INSTRUCTOR_RULE_VIOLATION } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +14,29 @@ export async function PATCH(request, { params }) {
   if (!actor) return Response.json({ error: 'Duhet të hysh në llogari.' }, { status: 401 });
 
   const body = await request.json().catch(() => null);
+
+  if (body && 'primaryInstructorId' in body) {
+    const c = checkPrimaryInstructor(actor, body.primaryInstructorId);
+    if (!c.ok) return Response.json({ error: c.error }, { status: c.httpStatus });
+    try {
+      // Ndryshimi dhe historiku në një deklaratë; trigger-i (P0005) lejon vetëm instruktorë
+      const rows = await sql`
+        WITH u AS (
+          UPDATE users SET primary_instructor_id = ${c.value}::int
+          WHERE id = ${id} AND role = 'kandidat' AND primary_instructor_id IS DISTINCT FROM ${c.value}::int
+          RETURNING id, primary_instructor_id
+        )
+        INSERT INTO instructor_assignments (candidate_id, instructor_id, changed_by, source)
+        SELECT id, primary_instructor_id, ${actor.id}, 'admin' FROM u
+        RETURNING candidate_id AS id, instructor_id AS primary_instructor_id`;
+      if (rows.length) return Response.json(rows[0]);
+      const [same] = await sql`SELECT id, primary_instructor_id FROM users WHERE id = ${id} AND role = 'kandidat'`;
+      return same ? Response.json(same) : Response.json({ error: 'Kandidati nuk u gjet.' }, { status: 404 });
+    } catch (err) {
+      if (err.code === INSTRUCTOR_RULE_VIOLATION) return Response.json({ error: 'Instruktori nuk është i vlefshëm.' }, { status: 400 });
+      throw err;
+    }
+  }
 
   if (body && 'requiredLessons' in body) {
     const c = checkRequiredLessons(actor, body.requiredLessons);

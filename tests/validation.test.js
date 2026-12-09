@@ -264,3 +264,23 @@ test('Instruktori njoftohet vetëm për kërkesat e reja në pritje', () => {
   assert.deepEqual(findNewRequests(old, next).map((b) => b.id), [2]);
   assert.deepEqual(findNewRequests(null, next), [], 'ngarkimi i parë nuk njofton');
 });
+
+// ---------- Instruktori kryesor (migrimi 010) ----------
+import { parseInstructorChoice, checkPrimaryInstructor } from '../lib/validation.js';
+
+test('Instruktori kryesor: zgjedhja në regjistrim (bosh = pa instruktor)', () => {
+  assert.deepEqual(parseInstructorChoice(''), { ok: true, value: null });
+  assert.deepEqual(parseInstructorChoice(null), { ok: true, value: null });
+  assert.deepEqual(parseInstructorChoice('7'), { ok: true, value: 7 });
+  assert.equal(parseInstructorChoice('-1').ok, false);
+  assert.equal(parseInstructorChoice('abc').ok, false);
+});
+
+test('Instruktori kryesor: vetëm admini jo-demo e ndryshon', () => {
+  assert.equal(checkPrimaryInstructor({ role: 'instruktor' }, 3).httpStatus, 403);
+  assert.equal(checkPrimaryInstructor({ role: 'kandidat' }, 3).httpStatus, 403);
+  assert.equal(checkPrimaryInstructor({ role: 'admin', is_demo: true }, 3).httpStatus, 403);
+  assert.equal(checkPrimaryInstructor({ role: 'admin' }, 'x').httpStatus, 400);
+  assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, 3), { ok: true, value: 3 });
+  assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, null), { ok: true, value: null });
+});

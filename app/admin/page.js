@@ -25,7 +25,7 @@ export default async function AdminPage() {
         (SELECT COUNT(*) FROM lesson_reports)::int AS done
     `,
     sql`
-      SELECT u.id, u.name, u.email, u.role, u.created_at, u.required_lessons,
+      SELECT u.id, u.name, u.email, u.role, u.created_at, u.required_lessons, u.primary_instructor_id,
         (SELECT COUNT(*) FROM lesson_reports r WHERE r.candidate_id = u.id)::int AS done
       FROM users u
       ORDER BY u.role, u.name

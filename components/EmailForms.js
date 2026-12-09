@@ -18,7 +18,7 @@ export function LoginForm({ callbackUrl }) {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ instructors = [] }) {
   const [state, action, pending] = useActionState(register, null);
   return (
     <form action={action} className="stack-10">
@@ -30,6 +30,14 @@ export function RegisterForm() {
       <label><span className="field-label">Fjalëkalimi</span>
         <input className="input" name="password" type="password" autoComplete="new-password" required minLength={8} />
         <span className="small muted">Të paktën 8 karaktere, me të paktën një numër.</span></label>
+      {instructors.length > 0 && (
+        <label><span className="field-label">Instruktori yt</span>
+          <select className="input" name="instructorId" defaultValue="">
+            <option value="">Nuk e di ende (autoshkolla ma cakton)</option>
+            {instructors.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+          <span className="small muted">Mund ta ndryshojë më vonë autoshkolla.</span></label>
+      )}
       <button className="btn btn-block" disabled={pending}>{pending ? 'Duke krijuar…' : 'Krijo llogarinë'}</button>
     </form>
   );

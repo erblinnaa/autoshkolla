@@ -19,6 +19,16 @@ export default function AdminUsers({ users: initial, currentId, packages, readOn
     if (!res?.ok) { setUsers(prev); setError((await res?.json().catch(() => null))?.error || 'Ndryshimi nuk u ruajt.'); }
   }
 
+  async function changeInstructor(id, primaryInstructorId) {
+    setError('');
+    const prev = users;
+    setUsers((list) => list.map((u) => (u.id === id ? { ...u, primary_instructor_id: primaryInstructorId } : u)));
+    const res = await fetch(`/api/admin/users/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ primaryInstructorId }),
+    }).catch(() => null);
+    if (!res?.ok) { setUsers(prev); setError((await res?.json().catch(() => null))?.error || 'Instruktori nuk u ndryshua.'); }
+  }
+
   async function changeRole(id, role) {
     setError('');
     const prev = users;
@@ -31,8 +41,14 @@ export default function AdminUsers({ users: initial, currentId, packages, readOn
     if (!res?.ok) {
       setUsers(prev);
       setError((await res?.json().catch(() => null))?.error || 'Roli nuk u ndryshua.');
+      return;
     }
+    // Si në databazë: kandidatët e një ish-instruktori mbeten pa instruktor; stafi s'ka instruktor kryesor
+    setUsers((list) => list.map((u) => (u.primary_instructor_id === id && role !== 'instruktor') || (u.id === id && role !== 'kandidat')
+      ? { ...u, primary_instructor_id: null } : u));
   }
+
+  const instructors = users.filter((u) => u.role === 'instruktor');
 
   const visible = users.filter((u) => u.role === filter);
   const count = (r) => users.filter((u) => u.role === r).length;
@@ -68,6 +84,15 @@ export default function AdminUsers({ users: initial, currentId, packages, readOn
                     aria-label={`Orët e paketës për ${u.name}`}
                   >
                     {[...new Set([...packages, u.required_lessons])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} orë</option>)}
+                  </select>
+                  <select
+                    className="input" style={{ width: 'auto', maxWidth: 170, height: 34, fontSize: 13, padding: '0 6px' }}
+                    value={u.primary_instructor_id ?? ''} disabled={readOnly}
+                    onChange={(e) => changeInstructor(u.id, e.target.value === '' ? null : Number(e.target.value))}
+                    aria-label={`Instruktori kryesor i ${u.name}`}
+                  >
+                    <option value="">Pa instruktor</option>
+                    {instructors.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                   </select>
                 </div>
               )}
