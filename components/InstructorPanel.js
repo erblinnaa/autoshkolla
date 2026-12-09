@@ -10,7 +10,7 @@ import { STATUS_LABELS } from '@/lib/validation';
 
 const POLL_MS = 5000;
 
-export default function InstructorPanel() {
+export default function InstructorPanel({ myCandidates = [] }) {
   const [bookings, setBookings] = useState([]);
   const [tab, setTab] = useState('requests');
   const [message, setMessage] = useState(null);
@@ -122,6 +122,7 @@ export default function InstructorPanel() {
           <button aria-pressed={tab === 'lessons'} onClick={() => setTab('lessons')}>Orët e mia</button>
           <button aria-pressed={tab === 'new'} onClick={() => setTab('new')}>Orë e re</button>
           <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>Historiku</button>
+          <button aria-pressed={tab === 'candidates'} onClick={() => setTab('candidates')}>Kandidatët ({myCandidates.length})</button>
         </div>
 
         {message && <div className={`notice notice-${message.type}`} style={{ marginTop: 16 }}>{message.text}</div>}
@@ -216,6 +217,30 @@ export default function InstructorPanel() {
                   </div>
                   <div className="bk-meta"><span><Icon name="user" size={14} />{b.candidate_name}</span></div>
                   <div className="bk-status">{histStatus(b)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+        {tab === 'candidates' && (myCandidates.length === 0 ? (
+          <div className="ora-empty"><div><p>Ende nuk ke kandidatë</p><small>Kandidatët që të zgjedhin si instruktor kryesor (ose që t'i cakton autoshkolla) shfaqen këtu.</small></div></div>
+        ) : (
+          <div className="rows">
+            {myCandidates.map((c) => (
+              <div key={c.id} className="bk">
+                <div className="bk-line">
+                  <div className="bk-when">
+                    <span className="bk-day" style={{ fontWeight: 650, color: 'var(--ink)' }}>{c.name}</span>
+                    <span className="small muted tabular">{c.done}/{c.required_lessons} orë të kryera</span>
+                  </div>
+                  <div className="bk-meta" style={{ flex: 1, minWidth: 120 }}>
+                    <div className="progress" style={{ margin: 0, width: '100%' }}>
+                      <div style={{ width: `${Math.min(100, (c.done / c.required_lessons) * 100)}%` }} />
+                    </div>
+                  </div>
+                  <div className="bk-status small muted">
+                    {c.next_at ? <>Ora e radhës: {formatDayLabel(c.next_at)} {formatTime(c.next_at)}</> : 'Pa orë të planifikuar'}
+                  </div>
                 </div>
               </div>
             ))}

@@ -749,8 +749,8 @@ img.avatar { object-fit: cover; }
 }
 
 /* ---------- Paneli i instruktorit ---------- */
-.tabs { overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-.tabs::-webkit-scrollbar { display: none; }
+/* Skedat kalojnë në rresht të dytë në telefon, që asnjë skedë të mos fshihet pa u dukur */
+.tabs { flex-wrap: wrap; column-gap: 20px; row-gap: 0; white-space: nowrap; }
 .bk-act { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .bk-act .ora-btn-main, .bk-act .ora-btn-quiet, .bk-act .ora-btn-danger { padding: 10px 14px; }
 .ora-btn-del { color: var(--danger); }
