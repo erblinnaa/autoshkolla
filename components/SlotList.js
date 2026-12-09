@@ -22,13 +22,14 @@ const addDays = (key, n) => dayKey(new Date(keyToDate(key).getTime() + n * 86400
 const diffDays = (a, b) => Math.round((keyToDate(b) - keyToDate(a)) / 86400000);
 const weekday = (key) => keyToDate(key).getUTCDay();
 
-export default function SlotList({ initialSlots, initialBookings = null, canFavorite, role = null, nowIso }) {
+export default function SlotList({ initialSlots, initialBookings = null, canFavorite, role = null, nowIso, myInstructor = null }) {
   const isCandidate = role === 'kandidat';
   const [today] = useState(() => dayKey(nowIso));
   const [slots, setSlots] = useState(initialSlots);
   const [bookings, setBookings] = useState(initialBookings);
   const [online, setOnline] = useState(true);
   const [favOnly, setFavOnly] = useState(false);
+  const [showAll, setShowAll] = useState(false); // false = vetëm instruktori kryesor (nëse ka)
   const [error, setError] = useState('');
   const [pending, setPending] = useState({});
   const [confirmId, setConfirmId] = useState(null);
@@ -105,7 +106,13 @@ export default function SlotList({ initialSlots, initialBookings = null, canFavo
     }
   }
 
-  const visible = useMemo(() => slots.filter((s) => !favOnly || s.is_favorite), [slots, favOnly]);
+  // Orët e rezervuara nga kandidati shfaqen gjithmonë, edhe kur janë te një instruktor tjetër
+  const bookedSlotIds = useMemo(() => new Set((bookings || []).filter((b) => ACTIVE.includes(b.status)).map((b) => b.slot_id)), [bookings]);
+  const onlyMine = isCandidate && myInstructor && !showAll;
+  const visible = useMemo(() => slots.filter((s) =>
+    (!favOnly || s.is_favorite) &&
+    (!onlyMine || s.instructor_id === myInstructor.id || bookedSlotIds.has(s.id))
+  ), [slots, favOnly, onlyMine, myInstructor, bookedSlotIds]);
   const byDay = useMemo(() => {
     const map = new Map();
     for (const s of visible) {
@@ -197,6 +204,15 @@ export default function SlotList({ initialSlots, initialBookings = null, canFavo
         <div className="notice notice-neutral"><Icon name="offline" size={18} />Je offline. Po shfaqen oraret e fundit të ruajtura.</div>
       )}
       {error && <div className="notice notice-error">{error}</div>}
+
+      {isCandidate && myInstructor && (
+        <div className="notice notice-neutral" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <span><Icon name="user" size={16} /> {showAll ? 'Po shfaqen të gjithë instruktorët.' : <>Instruktori yt: <strong>{myInstructor.name}</strong></>}</span>
+          <button className="ora-tool" aria-pressed={showAll} onClick={() => { setShowAll((v) => !v); setPicked(null); }}>
+            {showAll ? `Vetëm ${myInstructor.name.split(' ')[0]}` : 'Shfaq të gjithë instruktorët'}
+          </button>
+        </div>
+      )}
 
       <div className="daybar" ref={barRef} role="group" aria-label="Zgjidh ditën">
         {days.map((k) => {
