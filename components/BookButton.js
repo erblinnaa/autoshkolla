@@ -7,7 +7,7 @@ import Icon from '@/components/Icon';
 
 export default function BookButton({ slotId, initiallyTaken }) {
   const router = useRouter();
-  const [state, setState] = useState(initiallyTaken ? 'taken' : 'idle'); // idle | loading | done | taken
+  const [state, setState] = useState(initiallyTaken ? 'taken' : 'idle'); // idle | loading | done | taken | limit
   const [message, setMessage] = useState('');
 
   async function book() {
@@ -22,7 +22,8 @@ export default function BookButton({ slotId, initiallyTaken }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setState(res.status === 409 ? 'taken' : 'idle');
+        // 'limit' = kufi i kandidatit (1 në ditë, 3 aktive, mbivendosje); ora vetë mbetet e lirë
+        setState(res.status === 409 ? (data.code === 'limit' ? 'limit' : 'taken') : 'idle');
         return setMessage(data.error || 'Diçka shkoi keq. Provo përsëri.');
       }
       setState('done');
@@ -46,7 +47,7 @@ export default function BookButton({ slotId, initiallyTaken }) {
     <>
       {message && <div className="notice notice-error">{message}</div>}
       <button className="btn btn-block" onClick={book} disabled={state !== 'idle'}>
-        {state === 'loading' ? 'Duke rezervuar…' : state === 'taken' ? 'Ora është e zënë' : 'Rezervo orën'}
+        {state === 'loading' ? 'Duke rezervuar…' : state === 'taken' ? 'Ora është e zënë' : state === 'limit' ? 'Nuk mund ta rezervosh' : 'Rezervo orën'}
       </button>
     </>
   );

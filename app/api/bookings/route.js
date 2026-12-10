@@ -49,7 +49,7 @@ export async function POST(request) {
   `;
   if (count >= MAX_ACTIVE_BOOKINGS) {
     return Response.json(
-      { error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.` },
+      { error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.`, code: 'limit' },
       { status: 409 },
     );
   }
@@ -64,7 +64,7 @@ export async function POST(request) {
         = (${slot.starts_at}::timestamptz AT TIME ZONE ${LESSON_TIME_ZONE})::date
   `;
   if (sameDay.length) {
-    return Response.json({ error: ONE_PER_DAY_MESSAGE }, { status: 409 });
+    return Response.json({ error: ONE_PER_DAY_MESSAGE, code: 'limit' }, { status: 409 });
   }
 
   // Kandidati nuk mund të jetë në dy vetura në të njëjtën kohë
@@ -75,7 +75,7 @@ export async function POST(request) {
       AND tstzrange(s.starts_at, s.ends_at) && tstzrange(${slot.starts_at}::timestamptz, ${slot.ends_at}::timestamptz)
   `;
   if (clash.length) {
-    return Response.json({ error: 'Ke tashmë një orë që mbivendoset me këtë kohë.' }, { status: 409 });
+    return Response.json({ error: 'Ke tashmë një orë që mbivendoset me këtë kohë.', code: 'limit' }, { status: 409 });
   }
 
   try {
@@ -87,10 +87,10 @@ export async function POST(request) {
     return Response.json(rows[0], { status: 201 });
   } catch (err) {
     if (err.code === MAX_BOOKINGS_VIOLATION) {
-      return Response.json({ error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.` }, { status: 409 });
+      return Response.json({ error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.`, code: 'limit' }, { status: 409 });
     }
     if (err.code === ONE_PER_DAY_VIOLATION) {
-      return Response.json({ error: ONE_PER_DAY_MESSAGE }, { status: 409 });
+      return Response.json({ error: ONE_PER_DAY_MESSAGE, code: 'limit' }, { status: 409 });
     }
     // UNIQUE INDEX one_active_booking_per_slot → dikush tjetër e mori
     if (err.code === UNIQUE_VIOLATION) {
