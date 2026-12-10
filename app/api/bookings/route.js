@@ -1,7 +1,7 @@
 import { sql, UNIQUE_VIOLATION } from '@/lib/db';
 import { getCurrentUser, isInstructor } from '@/lib/user';
 import { getCandidateBookings, getInstructorBookings } from '@/lib/queries';
-import { parseId, MAX_ACTIVE_BOOKINGS, MAX_BOOKINGS_VIOLATION } from '@/lib/validation';
+import { parseId, MAX_ACTIVE_BOOKINGS, MAX_BOOKINGS_VIOLATION, ONE_PER_DAY_VIOLATION, ONE_PER_DAY_MESSAGE, LESSON_TIME_ZONE } from '@/lib/validation';
 import { hit, tooManyResponse } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +54,19 @@ export async function POST(request) {
     );
   }
 
+  // Kufiri: vetëm 1 orë në ditë (sipas orës së Kosovës).
+  // Mesazh i shpejtë; garancia është trigger-i i migrimit 011.
+  const sameDay = await sql`
+    SELECT 1 FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
+    WHERE b.candidate_id = ${user.id}
+      AND b.status IN ('ne_pritje', 'konfirmuar', 'perfunduar')
+      AND (s.starts_at AT TIME ZONE ${LESSON_TIME_ZONE})::date
+        = (${slot.starts_at}::timestamptz AT TIME ZONE ${LESSON_TIME_ZONE})::date
+  `;
+  if (sameDay.length) {
+    return Response.json({ error: ONE_PER_DAY_MESSAGE }, { status: 409 });
+  }
+
   // Kandidati nuk mund të jetë në dy vetura në të njëjtën kohë
   const clash = await sql`
     SELECT 1 FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
@@ -75,6 +88,9 @@ export async function POST(request) {
   } catch (err) {
     if (err.code === MAX_BOOKINGS_VIOLATION) {
       return Response.json({ error: `Mund të kesh maksimum ${MAX_ACTIVE_BOOKINGS} rezervime aktive.` }, { status: 409 });
+    }
+    if (err.code === ONE_PER_DAY_VIOLATION) {
+      return Response.json({ error: ONE_PER_DAY_MESSAGE }, { status: 409 });
     }
     // UNIQUE INDEX one_active_booking_per_slot → dikush tjetër e mori
     if (err.code === UNIQUE_VIOLATION) {

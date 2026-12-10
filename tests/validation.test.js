@@ -284,3 +284,15 @@ test('Instruktori kryesor: vetëm admini jo-demo e ndryshon', () => {
   assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, 3), { ok: true, value: 3 });
   assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, null), { ok: true, value: null });
 });
+
+import { lessonDay } from '../lib/validation.js';
+
+test('1 orë në ditë: data llogaritet sipas orës së Kosovës', () => {
+  // 23:30 në Kosovë (dimër, UTC+1) = 22:30 UTC, ende e njëjta ditë
+  assert.equal(lessonDay('2026-12-11T22:30:00Z'), '2026-12-11');
+  // 00:30 në Kosovë = 23:30 UTC e ditës para, por llogaritet dita e re
+  assert.equal(lessonDay('2026-12-11T23:30:00Z'), '2026-12-12');
+  // Verë (UTC+2)
+  assert.equal(lessonDay('2026-07-01T22:30:00Z'), '2026-07-02');
+  assert.equal(lessonDay('jo-datë'), null);
+});

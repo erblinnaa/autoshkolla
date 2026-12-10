@@ -43,8 +43,19 @@ export default function AdminInvites({ readOnly }) {
     try { await navigator.clipboard.writeText(created.link); setCopied(true); } catch { setCopied(false); }
   }
 
-  const mailto = created && `mailto:${created.invite.email}?subject=${encodeURIComponent('Ftesë për instruktor – Autoshkolla')}&body=${encodeURIComponent(
-    `Përshëndetje,\n\nJe ftuar të bashkohesh si instruktor në aplikacionin e autoshkollës.\nHape këtë link dhe krijo llogarinë:\n${created.link}\n\nLinku vlen deri më ${formatDateTime(created.invite.expires_at)} dhe përdoret vetëm një herë.`)}`;
+  const subject = 'Ftesë për instruktor – Autoshkolla';
+  const message = created && `Përshëndetje,\n\nJe ftuar të bashkohesh si instruktor në aplikacionin e autoshkollës.\nHape këtë link dhe krijo llogarinë:\n${created.link}\n\nLinku vlen deri më ${formatDateTime(created.invite.expires_at)} dhe përdoret vetëm një herë.`;
+  const mailto = created && `mailto:${created.invite.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  // Gmail në shfletues: punon edhe kur kompjuteri nuk ka program email-i (mailto: nuk bën asgjë atëherë)
+  const gmail = created && `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(created.invite.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function'); }, []);
+
+  // Web Share API (Device API): në telefon hap menynë për Viber, WhatsApp, SMS…
+  async function share() {
+    try { await navigator.share({ title: subject, text: message, url: created.link }); }
+    catch (err) { if (err?.name !== 'AbortError') setError('Ndarja nuk funksionoi. Përdor "Kopjo".'); }
+  }
 
   return (
     <div className="adm-inv stack-10">
@@ -54,7 +65,7 @@ export default function AdminInvites({ readOnly }) {
       {error && <div className="notice notice-error" style={{ margin: 0 }}>{error}</div>}
 
       <form className="adm-form" onSubmit={create}>
-        <input className="input grow" type="email" required placeholder="email@instruktori.com" aria-label="Email-i i instruktorit"
+        <input className="input grow" style={{ minWidth: 0 }} type="email" required placeholder="email@instruktori.com" aria-label="Email-i i instruktorit"
           value={email} onChange={(e) => setEmail(e.target.value)} disabled={readOnly || busy} />
         <button className="btn" disabled={readOnly || busy}>{busy ? 'Duke krijuar…' : 'Fto'}</button>
       </form>
@@ -63,12 +74,15 @@ export default function AdminInvites({ readOnly }) {
       {created && (
         <div className="notice notice-ok" style={{ margin: 0, display: 'block' }}>
           <strong>Ftesa u krijua për {created.invite.email}.</strong>
-          <div className="adm-link">
-            <input className="input grow" value={created.link} readOnly onFocus={(e) => e.target.select()} aria-label="Linku i ftesës" />
+          <div className="adm-link" style={{ flexWrap: 'wrap' }}>
+            <input className="input grow" style={{ minWidth: 0, flexBasis: '100%' }} value={created.link} readOnly onFocus={(e) => e.target.select()} aria-label="Linku i ftesës" />
             <button type="button" className="btn btn-sm btn-secondary" onClick={copy}>{copied ? 'U kopjua' : 'Kopjo'}</button>
-            <a className="btn btn-sm btn-secondary" href={mailto}>Email</a>
+            {canShare && <button type="button" className="btn btn-sm btn-secondary" onClick={share}>Ndaj</button>}
+            <a className="btn btn-sm btn-secondary" href={gmail} target="_blank" rel="noopener noreferrer">Gmail</a>
           </div>
-          <p className="small" style={{ margin: '8px 0 0' }}>Ruaje tani: për siguri linku nuk shfaqet më pas.</p>
+          <p className="small" style={{ margin: '8px 0 0' }}>
+            Ruaje tani: për siguri linku nuk shfaqet më pas. <a className="link" href={mailto}>Ose hape në programin e email-it</a>.
+          </p>
         </div>
       )}
 
@@ -76,7 +90,7 @@ export default function AdminInvites({ readOnly }) {
         <div className="rows">
           {invites.map((i) => (
             <div key={i.id} className="row adm-invrow">
-              <div className="grow">
+              <div className="grow" style={{ minWidth: 0 }}>
                 <span className="truncate" style={{ display: 'block' }}>{i.email}</span>
                 <span className="small muted">
                   {new Date(i.expires_at) > new Date() ? `Në pritje · skadon ${formatDateTime(i.expires_at)}` : 'Ka skaduar'}

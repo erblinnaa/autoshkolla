@@ -295,3 +295,32 @@ CREATE TRIGGER users_primary_instructor_release
   AFTER UPDATE OF role ON users
   FOR EACH ROW EXECUTE FUNCTION primary_instructor_release();
 
+
+-- ---------- Migrimi 011 (i përfshirë për instalime të reja) ----------
+
+CREATE OR REPLACE FUNCTION enforce_one_lesson_per_day() RETURNS trigger AS $$
+DECLARE new_day date;
+BEGIN
+  IF NEW.status NOT IN ('ne_pritje', 'konfirmuar') THEN RETURN NEW; END IF;
+
+  PERFORM 1 FROM users WHERE id = NEW.candidate_id FOR UPDATE;
+
+  SELECT (starts_at AT TIME ZONE 'Europe/Belgrade')::date INTO new_day
+  FROM lesson_slots WHERE id = NEW.slot_id;
+
+  IF EXISTS (
+    SELECT 1 FROM bookings b JOIN lesson_slots s ON s.id = b.slot_id
+    WHERE b.candidate_id = NEW.candidate_id
+      AND b.status IN ('ne_pritje', 'konfirmuar', 'perfunduar')
+      AND (s.starts_at AT TIME ZONE 'Europe/Belgrade')::date = new_day
+  ) THEN
+    RAISE EXCEPTION 'Mund të rezervosh vetëm një orë në ditë.' USING ERRCODE = 'P0006';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS bookings_one_per_day ON bookings;
+CREATE TRIGGER bookings_one_per_day
+  BEFORE INSERT ON bookings
+  FOR EACH ROW EXECUTE FUNCTION enforce_one_lesson_per_day();
+
