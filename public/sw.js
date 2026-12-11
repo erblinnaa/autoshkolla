@@ -1,10 +1,10 @@
 // Service worker – Java 6 (PWA dhe offline)
-const CACHE = 'autoshkolla-v2';
+const CACHE = 'autoshkolla-v3';
 const THEORY = ['shenjat-e-rrezikut', 'shenjat-e-ndalimit', 'perparesia', 'siguria'].map((s) => `/teoria/${s}`);
 const TESTS = ['shenjat', 'perparesia', 'siguria', 'provim'].map((t) => `/teoria/test/${t}`);
 const PRECACHE = ['/offline', '/teoria', ...THEORY, ...TESTS, '/manifest.webmanifest', '/icon.svg'];
 // Faqet e paneleve nuk ruhen kurrë në cache (të dhëna private të biznesit)
-const NEVER_CACHE = ['/admin', '/instruktori', '/hyr', '/ftesa', '/api/'];
+const NEVER_CACHE = ['/admin', '/instruktori', '/hyr', '/ftesa', '/api/', '/rezervimet', '/profili', '/oraret'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -32,6 +32,8 @@ self.addEventListener('fetch', (event) => {
 
   // API dhe auth: gjithmonë nga rrjeti (offline-in e menaxhon aplikacioni me localStorage)
   if (NEVER_CACHE.some((p) => url.pathname.startsWith(p))) return;
+  // Ballina shfaq të dhëna të llogarisë; krahasim i saktë, që '/' të mos përjashtojë çdo faqe
+  if (url.pathname === '/') return;
 
   // Skedarët statikë: nga cache së pari
   if (url.pathname.startsWith('/_next/static/') || url.pathname === '/icon.svg') {

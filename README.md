@@ -18,7 +18,7 @@ Kandidatët rezervojnë orë vozitjeje pa thirrje telefonike, instruktori i konf
 
 | Roli | Çka bën |
 |---|---|
-| **Kandidati** | Sheh oraret e lira, rezervon (max 3 aktive), anulon, ndjek progresin (p.sh. 12/20 orë), sheh raportet e instruktorit, mëson teorinë dhe bën teste |
+| **Kandidati** | Sheh oraret e lira, rezervon (max 3 aktive, 1 orë në ditë), anulon, ndjek progresin (p.sh. 12/20 orë), sheh raportet e instruktorit, mëson teorinë dhe bën teste |
 | **Instruktori** | Krijon/ndryshon orë, konfirmon ose refuzon kërkesat, shkruan raport pas orës (aftësitë 1–5), merr njoftim kur vjen kërkesë e re |
 | **Admini (autoshkolla)** | Sheh statistikat, cakton paketën e orëve për kandidatin (10–30), ndryshon rolet, fton instruktorë me link, eksporton CSV |
 
@@ -41,7 +41,7 @@ Instruktori nuk regjistrohet vetë: admini i dërgon **ftesë** (link personal, 
 | 11 | Njoftimet | `lib/notify.js`, `NotificationToggle.js` (kandidati: konfirmimi; instruktori: kërkesë e re) |
 | 12 | Validimi dhe siguria | `lib/validation.js`, trigger-at në `migrations/006–007`, `lib/ratelimit.js`, headerët në `next.config.js` |
 | 13 | Performanca | Lighthouse (mobile): Performance 100 · Best Practices 100 · SEO 100 · Accessibility 95 → rregulluar kontrasti |
-| 14 | Testimi dhe CI/CD | `tests/` (35 teste), `.github/workflows/ci.yml`, deploy automatik në Vercel |
+| 14 | Testimi dhe CI/CD | `tests/` (38 teste), `.github/workflows/ci.yml`, deploy automatik në Vercel |
 
 ---
 
@@ -53,6 +53,8 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 - **Pa orë të mbivendosura për instruktorin:** `EXCLUDE USING gist` mbi intervalin kohor.
 - **Kalimet e statusit:** trigger (migrimi 006). `ne_pritje → konfirmuar/refuzuar/anuluar` vetëm para fillimit të orës; raporti e kalon orën në `perfunduar` në të njëjtin transaksion; statuset përfundimtare nuk ndryshojnë më.
 - **Maksimum 3 rezervime aktive:** trigger me `FOR UPDATE` (migrimi 007). U testua me 5 kërkesa paralele: pa trigger kaluan 5, me trigger 3.
+- **Instruktori kryesor:** kolona `primary_instructor_id` dhe historiku i caktimeve, me trigger (migrimi 010).
+- **1 orë në ditë:** kandidati nuk mund të ketë më shumë se një orë (në pritje, të konfirmuar ose të mbajtur) në të njëjtën datë, sipas orës së Kosovës. Trigger me `FOR UPDATE` (migrimi 011); orët e anuluara/refuzuara nuk numërohen.
 - **Rolet:** roli lexohet nga DB në çdo kërkesë. Admini nuk mund ta heqë adminin e fundit, as ta bëjë kandidat instruktorin me orë të planifikuara. Ndryshimet serializohen me bllokim transaksioni (testuar me dy adminë njëkohësisht).
 - **Ftesat:** në DB ruhet vetëm hash-i SHA-256 i token-it; pranimi është atomik (testuar me dy pranime paralele).
 - **Kufizimi i kërkesave:** login, regjistrimi, rezervimet, raportet dhe ftesat (tabela `rate_limits`, UPSERT atomik).
@@ -69,10 +71,14 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 npm install
 cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
 npm run dev                    # http://localhost:3000
-npm test                       # 35 teste
+npm test                       # 38 teste
 ```
 
-**Databaza:** në Neon ekzekuto `schema.sql` (instalim i ri), ose migrimet `migrations/002–009` me radhë (databazë ekzistuese). Çdo migrim ka rollback-un në fund. Për të dhëna demo: `seeds/demo.sql`, **vetëm në degën demo**.
+**Databaza:** për databazë ekzistuese ekzekuto migrimet `migrations/002–011` me radhë.
+
+> ⚠️ **`schema.sql` është VETËM për databazë bosh.** Fillon me `DROP TABLE` dhe fshin të gjitha të dhënat. Mos e ekzekuto kurrë mbi databazë që përdoret.
+
+Instalim i ri: `schema.sql` në një databazë bosh. Çdo migrim ka rollback-un në fund. Për të dhëna demo: `seeds/demo.sql`, **vetëm në degën demo**.
 
 **Variablat** (`.env.example`):
 

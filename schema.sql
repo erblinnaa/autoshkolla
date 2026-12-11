@@ -1,4 +1,9 @@
 -- Autoshkolla – skema për Neon (PostgreSQL)
+--
+-- ⚠️ VETËM PËR DATABAZË BOSH (instalim i ri).
+-- Ky skedar fillon me DROP TABLE dhe FSHIN të gjitha të dhënat ekzistuese.
+-- MOS e ekzekuto mbi databazë që përdoret. Për përditësime përdor migrations/ me radhë.
+--
 -- Ekzekutoje në Neon SQL Editor.
 
 DROP TABLE IF EXISTS rate_limits;
