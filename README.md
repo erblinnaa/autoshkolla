@@ -154,5 +154,11 @@ tests/                       node:test
 
 ## Kontributi personal dhe përdorimi i AI-së
 
-- **Kontributi im:** *(plotësoje: vendimet e produktit dhe të dizajnit, testimet që ke bërë vetë, në telefon dhe në Neon, çka ke ndryshuar ose kërkuar të ndryshohet)*
+- **Kontributi im:**
+  - **Ideja dhe produkti:** zgjodha problemin (rezervimet e orëve të vozitjes me telefon dhe fletore), përcaktova tri rolet (kandidati, instruktori, administratori), PRD-në dhe fushën e MVP-së.
+  - **Rregullat e biznesit:** vendosa kufijtë e rezervimeve (maksimum 3 aktive dhe vetëm 1 orë në ditë), që kandidati ta zgjedhë instruktorin gjatë regjistrimit dhe që admini ta ndryshojë, si dhe rrjedhën rezervim → konfirmim → raport → progres.
+  - **Dizajni dhe përvoja:** zgjodha drejtimin vizual, kërkova ndryshime pas provave në iPhone (skedat e instruktorit, lokacioni, butonat e ftesës me Gmail dhe "Ndaj") dhe miratova çdo ndryshim të ndërfaqes.
+  - **Verifikimi i rregullave:** kontrollova cilat rregulla ligjore janë të verifikuara (20 orë praktike, ligji 05/L-064) dhe vendosa që rregullat e paverifikuara të mos futen në aplikacion.
+  - **Testimi:** e provova aplikacionin vetë në telefon dhe në shfletues me të tria rolet, dhe kontrollova rezultatet e migrimeve në Neon para se të miratoja kalimin në production.
+  - **Siguria dhe publikimi:** vendosa ndarjen e plotë të demos nga production (dy projekte në Vercel, dy degë në Neon), konfigurova çelësat sekretë vetë dhe bëra çdo commit dhe push vetë pas rishikimit.
 - **AI:** Pjesë të kodit, migrimet dhe testet u shkruan me ndihmën e Claude (Anthropic). Çdo fazë u rishikua, u testua (teste automatike, prova në databazë, prova në shfletues dhe në telefon) dhe u miratua prej meje para se të ruhej në GitHub.
