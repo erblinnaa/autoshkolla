@@ -8,12 +8,33 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      # Postgres i përkohshëm vetëm për testet e integrimit (jo Neon, pa të dhëna reale)
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: autoshkolla_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/autoshkolla_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+          cache: npm
+      # npm ci: instalon saktësisht versionet e package-lock.json
+      - run: npm ci
+      - name: Skema në databazën e testit (bosh)
+        run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -q -f schema.sql
       - run: npm test
       - name: Build
         run: npm run build
