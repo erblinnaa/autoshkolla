@@ -1,10 +1,11 @@
 /** @type {import('next').NextConfig} */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
-// CSP: lista e burimeve që faqja lejohet të ngarkojë.
-// Për momentin vetëm RAPORTON shkeljet në konsolë (Report-Only) dhe nuk bllokon asgjë.
-// Pasi të testohen të gjitha faqet, kalon në 'Content-Security-Policy' (bllokuese).
+// CSP: lista e burimeve që faqja lejohet të ngarkojë. BLLOKUESE: çdo burim jashtë listës refuzohet.
+// U testua më parë si Report-Only në të gjitha faqet kryesore, pa shkelje.
 const csp = [
   "default-src 'self'",
   // Next.js përdor skripte inline për hidratim; në dev duhet edhe eval (Fast Refresh)
@@ -27,12 +28,16 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()' },
-  { key: 'Content-Security-Policy-Report-Only', value: csp },
+  { key: 'Content-Security-Policy', value: csp },
   // HTTPS i detyrueshëm vetëm në production (në localhost do të prishte http://)
   ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]),
 ];
 
 const nextConfig = {
+  // Rrënja e projektit është kjo dosje (heq paralajmërimin për lockfile-in në C:\Users\HP)
+  outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
+  // Lint-i ekzekutohet veçmas (npm run lint dhe CI), që deploy-i të mos ndalet nga një paralajmërim stili
+  eslint: { ignoreDuringBuilds: true },
   devIndicators: false, // pa treguesin e Next.js në dev
   poweredByHeader: false, // mos trego "X-Powered-By: Next.js"
   async headers() {

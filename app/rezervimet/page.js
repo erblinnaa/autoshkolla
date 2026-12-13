@@ -19,7 +19,7 @@ export default async function BookingsPage() {
       </div>
       {user
         ? <MyBookings />
-        : <div className="notice" style={{ marginTop: 24 }}><span><a className="link" href="/hyr?callbackUrl=/rezervimet">Hyr</a> për t'i parë rezervimet.</span></div>}
+        : <div className="notice" style={{ marginTop: 24 }}><span><a className="link" href="/hyr?callbackUrl=/rezervimet">Hyr</a> për t’i parë rezervimet.</span></div>}
     </>
   );
 }

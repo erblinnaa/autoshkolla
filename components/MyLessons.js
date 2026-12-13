@@ -13,12 +13,19 @@ export default function MyLessons() {
   const [message, setMessage] = useState(null);
 
   const load = useCallback(async () => {
+    if (document.hidden) return; // skeda në background: pa kërkesa
     const res = await fetch('/api/instructor/lessons', { cache: 'no-store' }).catch(() => null);
     if (res?.ok) setLessons(await res.json());
     else if (lessons === null) setLessons([]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 5000);
+    const onVisible = () => { if (!document.hidden) load(); }; // rikthim te skeda: rifresko menjëherë
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+  }, [load]);
 
   async function call(url, method, body) {
     setMessage(null);

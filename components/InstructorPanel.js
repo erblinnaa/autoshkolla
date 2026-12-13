@@ -21,6 +21,7 @@ export default function InstructorPanel({ myCandidates = [] }) {
   const lastRef = useRef(null);
 
   const load = useCallback(async () => {
+    if (document.hidden) return; // skeda në background: pa kërkesa
     try {
       const res = await fetch('/api/bookings', { cache: 'no-store' });
       if (!res.ok) return;
@@ -34,7 +35,9 @@ export default function InstructorPanel({ myCandidates = [] }) {
   useEffect(() => {
     load();
     const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    const onVisible = () => { if (!document.hidden) load(); }; // rikthim te skeda: rifresko menjëherë
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);
 
   async function respond(id, action) {
@@ -220,7 +223,7 @@ export default function InstructorPanel({ myCandidates = [] }) {
           </div>
         ))}
         {tab === 'candidates' && (myCandidates.length === 0 ? (
-          <div className="ora-empty"><div><p>Ende nuk ke kandidatë</p><small>Kandidatët që të zgjedhin si instruktor kryesor (ose që t'i cakton autoshkolla) shfaqen këtu.</small></div></div>
+          <div className="ora-empty"><div><p>Ende nuk ke kandidatë</p><small>Kandidatët që të zgjedhin si instruktor kryesor (ose që t’i cakton autoshkolla) shfaqen këtu.</small></div></div>
         ) : (
           <div className="rows">
             {myCandidates.map((c) => (

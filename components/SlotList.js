@@ -40,6 +40,7 @@ export default function SlotList({ initialSlots, initialBookings = null, canFavo
   const barRef = useRef(null);
 
   const load = useCallback(async () => {
+    if (document.hidden) return; // skeda në background: pa kërkesa
     try {
       const [sRes, bRes] = await Promise.all([
         fetch('/api/slots', { cache: 'no-store' }),
@@ -65,7 +66,9 @@ export default function SlotList({ initialSlots, initialBookings = null, canFavo
   useEffect(() => {
     saveCache(initialSlots);
     const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
+    const onVisible = () => { if (!document.hidden) load(); }; // rikthim te skeda: rifresko menjëherë
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [initialSlots, load]);
 
   // Java 9 – UI optimiste me rollback

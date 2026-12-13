@@ -22,6 +22,7 @@ export default function MyBookings() {
   const lastRef = useRef(null);
 
   const load = useCallback(async () => {
+    if (document.hidden) return; // skeda në background: pa kërkesa
     try {
       const res = await fetch('/api/bookings', { cache: 'no-store' });
       if (!res.ok) throw new Error();
@@ -45,7 +46,9 @@ export default function MyBookings() {
   useEffect(() => {
     load();
     const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    const onVisible = () => { if (!document.hidden) load(); }; // rikthim te skeda: rifresko menjëherë
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);
 
   async function cancel(id) {
