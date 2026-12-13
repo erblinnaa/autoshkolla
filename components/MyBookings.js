@@ -6,7 +6,6 @@ import Icon from '@/components/Icon';
 import NotificationToggle from '@/components/NotificationToggle';
 import { formatDateTime, formatDayLabel, formatEndTime, formatTime } from '@/lib/format';
 import { STATUS_LABELS, ACTIVE_STATUSES, SKILLS } from '@/lib/validation';
-import { showNotification, findStatusChanges } from '@/lib/notify';
 
 const POLL_MS = 5000;
 const CACHE_KEY = 'autoshkolla:my-bookings';
@@ -27,12 +26,7 @@ export default function MyBookings() {
       const res = await fetch('/api/bookings', { cache: 'no-store' });
       if (!res.ok) throw new Error();
       const data = await res.json();
-      // Java 11 – njoftim kur instruktori përgjigjet
-      for (const c of findStatusChanges(lastRef.current, data)) {
-        const when = formatDateTime(c.booking.starts_at);
-        if (c.to === 'konfirmuar') showNotification('Ora u konfirmua', `${when} me ${c.booking.instructor_name}`);
-        if (c.to === 'refuzuar') showNotification('Ora nuk u pranua', `${when}. Zgjidh një orar tjetër.`);
-      }
+      // Java 11 – njoftimi kur instruktori përgjigjet jepet nga useLiveAlerts (në çdo faqe)
       lastRef.current = data;
       setBookings(data);
       setOffline(false);
