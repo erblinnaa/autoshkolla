@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffAlerts, pendingCount } from '../lib/notify.js';
+import { diffAlerts, pendingCount, unassignedCount } from '../lib/notify.js';
 
 const b = (id, status) => ({ id, status, starts_at: '2030-01-10T08:00:00Z' });
 
@@ -59,5 +59,21 @@ test('njoftimet live: instruktori kujtohet ta shkruajë raportin pasi ora mbaron
   assert.equal(diffAlerts('instruktor', r.known, list, NOW).alerts.length, 0);
   assert.equal(pendingCount(list, NOW), 1);
   assert.equal(pendingCount([{ ...list[0], has_report: true }], NOW), 0);
+});
+
+const u = (id, role, primary = null) => ({ id, name: `P${id}`, role, primary_instructor_id: primary });
+
+test('njoftimet e adminit: kandidat i ri dhe instruktor i ri, secili vetëm një herë', () => {
+  const first = diffAlerts('admin', null, [u(1, 'kandidat', 9)]);
+  assert.equal(first.alerts.length, 0);
+  const list = [u(1, 'instruktor'), u(2, 'kandidat'), u(3, 'instruktor')];
+  const r = diffAlerts('admin', first.known, list);
+  assert.deepEqual(r.alerts.map((a) => [a.kind, a.user.id]), [['newInstructor', 1], ['newCandidate', 2], ['newInstructor', 3]]);
+  assert.equal(diffAlerts('admin', r.known, list).alerts.length, 0);
+});
+
+test('pika e kuqe e adminit: kandidatët pa instruktor kryesor', () => {
+  assert.equal(unassignedCount([u(1, 'kandidat'), u(2, 'kandidat', 5), u(3, 'instruktor')]), 1);
+  assert.equal(unassignedCount(null), 0);
 });
 

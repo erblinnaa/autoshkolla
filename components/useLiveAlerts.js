@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { diffAlerts, pendingCount, setAppBadge, showNotification } from '@/lib/notify';
+import { diffAlerts, pendingCount, unassignedCount, setAppBadge, showNotification } from '@/lib/notify';
 import { formatDayLabel, formatTime } from '@/lib/format';
 
 // Java 10 + 11: njoftime "live" në çdo faqe, si në aplikacionet reale:
@@ -9,12 +9,18 @@ import { formatDayLabel, formatTime } from '@/lib/format';
 // dhe numri mbi ikonën e aplikacionit të instaluar. Përdor polling-un e zakonshëm (5 s).
 const POLL_MS = 5000;
 const TOAST_MS = 4500;
-const ROLES = ['kandidat', 'instruktor'];
+const ROLES = ['kandidat', 'instruktor', 'admin'];
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
 function describe(alert) {
+  if (alert.kind === 'newCandidate') {
+    return { title: 'Kandidat i ri u regjistrua', body: alert.user.primary_instructor_id ? alert.user.name : `${alert.user.name} · cakto instruktorin`, href: '/admin', tone: 'info' };
+  }
+  if (alert.kind === 'newInstructor') {
+    return { title: 'Instruktor i ri', body: `${alert.user.name} iu bashkua autoshkollës`, href: '/admin', tone: 'ok' };
+  }
   const b = alert.booking;
   const when = `${formatDayLabel(b.starts_at)} ${formatTime(b.starts_at)}`;
   switch (alert.kind) {
@@ -56,7 +62,11 @@ export default function useLiveAlerts(user, pathname) {
   const dismiss = useCallback(() => { clearTimeout(timer.current); setToast(null); }, []);
 
   const updateBadges = useCallback((list) => {
-    if (role === 'instruktor') {
+    if (role === 'admin') {
+      const n = unassignedCount(list);
+      setBadges({ '/admin': n });
+      setAppBadge(n);
+    } else if (role === 'instruktor') {
       const n = pendingCount(list);
       setBadges({ '/instruktori': n });
       setAppBadge(n);
@@ -70,7 +80,7 @@ export default function useLiveAlerts(user, pathname) {
   const load = useCallback(async () => {
     if (!role || document.hidden) return;
     try {
-      const res = await fetch('/api/bookings', { cache: 'no-store' });
+      const res = await fetch(role === 'admin' ? '/api/admin/alerts' : '/api/bookings', { cache: 'no-store' });
       if (!res.ok) return;
       const list = await res.json();
       const { alerts, known } = diffAlerts(role, read(keys.known), list);
