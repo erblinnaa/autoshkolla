@@ -17,13 +17,28 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 function describe(alert) {
   const b = alert.booking;
   const when = `${formatDayLabel(b.starts_at)} ${formatTime(b.starts_at)}`;
-  if (alert.kind === 'request') {
-    return { title: 'Kërkesë e re për orë', body: `${b.candidate_name} · ${when}`, href: '/instruktori', tone: 'info' };
+  switch (alert.kind) {
+    case 'request':
+      return { title: 'Kërkesë e re për orë', body: `${b.candidate_name} · ${when}`, href: '/instruktori', tone: 'info' };
+    case 'cancelled':
+      return { title: 'Ora u anulua', body: `${b.candidate_name} anuloi orën · ${when}`, href: '/instruktori', tone: 'warn' };
+    case 'reportDue':
+      return { title: 'Shkruaj raportin e orës', body: `${b.candidate_name} · ${when}`, href: `/instruktori/raport/${b.id}`, tone: 'info' };
+    case 'konfirmuar':
+      return { title: 'Ora u konfirmua ✓', body: `${when} me ${b.instructor_name}`, href: '/rezervimet', tone: 'ok' };
+    case 'refuzuar':
+      return { title: 'Ora nuk u pranua', body: `${when}. Zgjidh një orar tjetër.`, href: '/rezervimet', tone: 'warn' };
+    case 'report':
+      return { title: 'Raporti i orës është gati', body: `${when} me ${b.instructor_name}`, href: '/rezervimet', tone: 'ok' };
+    case 'reminder':
+    default:
+      return {
+        title: 'Ora fillon së shpejti',
+        body: `${formatTime(b.starts_at)} · ${b.candidate_name || b.instructor_name} · ${b.meeting_point || ''}`.replace(/ · $/, ''),
+        href: b.candidate_name ? '/instruktori' : '/rezervimet',
+        tone: 'info',
+      };
   }
-  if (alert.kind === 'konfirmuar') {
-    return { title: 'Ora u konfirmua ✓', body: `${when} me ${b.instructor_name}`, href: '/rezervimet', tone: 'ok' };
-  }
-  return { title: 'Ora nuk u pranua', body: `${when}. Zgjidh një orar tjetër.`, href: '/rezervimet', tone: 'warn' };
 }
 
 export default function useLiveAlerts(user, pathname) {
@@ -62,7 +77,7 @@ export default function useLiveAlerts(user, pathname) {
       write(keys.known, known);
       if (role === 'kandidat' && alerts.length) {
         const unseen = new Set(read(keys.unseen) || []);
-        alerts.forEach((a) => unseen.add(a.booking.id));
+        alerts.filter((a) => a.kind !== 'reminder').forEach((a) => unseen.add(a.booking.id));
         write(keys.unseen, [...unseen]);
       }
       updateBadges(list);
