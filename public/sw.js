@@ -1,10 +1,10 @@
 // Service worker – Java 6 (PWA dhe offline)
-const CACHE = 'autoshkolla-v3';
+const CACHE = 'autoshkolla-v4';
 const THEORY = ['shenjat-e-rrezikut', 'shenjat-e-ndalimit', 'perparesia', 'siguria'].map((s) => `/teoria/${s}`);
 const TESTS = ['shenjat', 'perparesia', 'siguria', 'provim'].map((t) => `/teoria/test/${t}`);
 const PRECACHE = ['/offline', '/teoria', ...THEORY, ...TESTS, '/manifest.webmanifest', '/icon.svg'];
 // Faqet e paneleve nuk ruhen kurrë në cache (të dhëna private të biznesit)
-const NEVER_CACHE = ['/admin', '/instruktori', '/hyr', '/ftesa', '/api/', '/rezervimet', '/profili', '/oraret'];
+const NEVER_CACHE = ['/admin', '/instruktori', '/hyr', '/ftesa', '/api/', '/rezervimet', '/profili', '/oraret', '/verifiko', '/rivendos', '/harrova-fjalekalimin'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

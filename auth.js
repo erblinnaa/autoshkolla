@@ -1,4 +1,4 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import GitHub from 'next-auth/providers/github';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
@@ -18,6 +18,11 @@ const demoEnabled = demoAllowed();
 const blocked = demoBlockedReason();
 if (blocked) console.warn(`[demo] ${blocked}`);
 
+/** Fjalëkalim i saktë, por email-i ende i pakonfirmuar (migrimi 012). */
+class UnverifiedEmail extends CredentialsSignin {
+  code = 'unverified';
+}
+
 const providers = [];
 // trim(): hapësirat e ngjitura rastësisht në Vercel e prishin OAuth-in (404 te GitHub)
 const env = (k) => process.env[k]?.trim();
@@ -32,8 +37,10 @@ providers.push(
     async authorize({ email, password }) {
       const e = normalizeEmail(email);
       if (!e || !password) return null;
-      const [u] = await sql`SELECT name, email, password_hash FROM users WHERE auth_id = ${'email:' + e}`;
+      const [u] = await sql`SELECT name, email, password_hash, email_verified_at FROM users WHERE auth_id = ${'email:' + e}`;
       if (!u || !(await verifyPassword(String(password), u.password_hash))) return null;
+      // Mesazhi i veçantë del vetëm pas fjalëkalimit të saktë, që të mos zbulohen email-et e regjistruar
+      if (!u.email_verified_at) throw new UnverifiedEmail();
       return { id: e, name: u.name, email: u.email };
     },
   }),

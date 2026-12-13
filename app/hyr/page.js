@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/user';
 import Icon from '@/components/Icon';
 import Link from 'next/link';
 import { LoginForm } from '@/components/EmailForms';
+import { mailEnabled } from '@/lib/mailer';
 
 export const metadata = { title: 'Hyr – Autoshkolla' };
 export const dynamic = 'force-dynamic';
@@ -42,8 +43,16 @@ export default async function LoginPage({ searchParams }) {
       <p className="subtitle" style={{ marginBottom: 20 }}>Rezervo orët, ndiq progresin dhe ushtro teorinë.</p>
 
       {error && <div className="notice notice-error">Hyrja nuk u krye. Provo përsëri.</div>}
+      {params.verifiko && <div className="notice">Llogaria u krijua. Të dërguam një email: kliko linkun për ta konfirmuar, pastaj hyr këtu.</div>}
+      {params.verifikuar && <div className="notice">Email-i u konfirmua ✓ Tani mund të hysh.</div>}
+      {params.rivendosur && <div className="notice">Fjalëkalimi u ndryshua ✓ Hyr me fjalëkalimin e ri.</div>}
 
       <div className="card card-pad"><LoginForm callbackUrl={callbackUrl} /></div>
+      {mailEnabled() && (
+        <p className="small" style={{ textAlign: 'right', margin: '10px 2px 0' }}>
+          <Link className="link" href="/harrova-fjalekalimin">Harrova fjalëkalimin</Link>
+        </p>
+      )}
       <p className="small muted" style={{ textAlign: 'center', margin: '14px 0 18px' }}>
         Kandidat i ri? <Link className="link" href="/regjistrohu">Krijo llogari</Link>
       </p>

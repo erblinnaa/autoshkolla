@@ -6,6 +6,9 @@
 --
 -- Ekzekutoje në Neon SQL Editor.
 
+DROP TABLE IF EXISTS email_tokens;
+DROP TABLE IF EXISTS instructor_assignments;
+DROP TABLE IF EXISTS invites;
 DROP TABLE IF EXISTS rate_limits;
 DROP TABLE IF EXISTS lesson_reports;
 DROP TABLE IF EXISTS favorite_instructors;
@@ -329,3 +332,16 @@ CREATE TRIGGER bookings_one_per_day
   BEFORE INSERT ON bookings
   FOR EACH ROW EXECUTE FUNCTION enforce_one_lesson_per_day();
 
+-- ---------- Migrimi 012 (i përfshirë për instalime të reja) ----------
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS email_tokens (
+  id         SERIAL PRIMARY KEY,
+  user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose    TEXT NOT NULL CHECK (purpose IN ('verifiko', 'rivendos')),
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at    TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS email_tokens_user_purpose ON email_tokens (user_id, purpose);
