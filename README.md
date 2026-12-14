@@ -41,7 +41,7 @@ Instruktori nuk regjistrohet vetë: admini i dërgon **ftesë** (link personal, 
 | 11 | Njoftimet | `lib/notify.js`, `NotificationToggle.js` (kandidati: konfirmimi; instruktori: kërkesë e re) |
 | 12 | Validimi dhe siguria | `lib/validation.js`, trigger-at në `migrations/006–007`, `lib/ratelimit.js`, headerët në `next.config.js` |
 | 13 | Performanca | Lighthouse (mobile): Performance 100 · Best Practices 100 · SEO 100 · Accessibility 95 → rregulluar kontrasti |
-| 14 | Testimi dhe CI/CD | `tests/` (89 teste: 57 njësi, 21 për API-të, 11 integrimi me Postgres në CI), kontroll tipesh me JSDoc (`npm run typecheck`), `.github/workflows/ci.yml`, deploy automatik në Vercel |
+| 14 | Testimi dhe CI/CD | `tests/` (91 teste: 57 njësi, 21 për API-të, 13 integrimi me Postgres në CI, përfshirë zinxhirin e migrimeve 002–012), kontroll tipesh me JSDoc (`npm run typecheck`), `.github/workflows/ci.yml`, deploy automatik në Vercel |
 
 ---
 
@@ -72,7 +72,7 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 npm install
 cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
 npm run dev                    # http://localhost:3000
-npm test                       # 78 teste (11 testet e databazës kërkojnë TEST_DATABASE_URL)
+npm test                       # 78 teste (13 testet e databazës kërkojnë TEST_DATABASE_URL)
 npm run lint                   # ESLint (rregullat e Next.js)
 npm run typecheck              # TypeScript (strict) kontrollon tipet me JSDoc te i gjithë lib/ dhe auth.js
 ```
