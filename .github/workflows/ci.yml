@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - name: Lint (ESLint)
         run: npm run lint
+      - name: Kontrolli i tipeve (TypeScript me JSDoc)
+        run: npm run typecheck
       - name: Skema në databazën e testit (bosh)
         run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -q -f schema.sql
       - run: npm test

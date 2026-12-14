@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: 'Duhet të hysh në llogari.' }, { status: 401 });
+  // Të preferuarit janë veçori e kandidatit (ruhen si candidate_id).
+  if (user.role !== 'kandidat') return Response.json({ error: 'Vetëm kandidatët ruajnë instruktorë të preferuar.' }, { status: 403 });
 
   const body = await request.json().catch(() => null);
   const instructorId = parseId(body?.instructorId);

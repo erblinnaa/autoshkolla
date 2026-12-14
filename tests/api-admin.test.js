@@ -1,4 +1,4 @@
-// Teste për API-të e administratorit, ftesave dhe raporteve: thirren funksionet e vërteta
+// Teste për API-të e administratorit, ftesave, raporteve dhe të preferuarve: thirren funksionet e vërteta
 // të Next.js, ndërsa databaza dhe sesioni zëvendësohen me versione testi (pa Neon, pa internet).
 // Kontrollohet: pa hyrje (401), rol i gabuar ose llogari demo (403), payload i pavlefshëm (400),
 // objekti që nuk ekziston (404), konfliktet (409) dhe që emaili nuk del te llogaria demo.
@@ -34,6 +34,7 @@ const inviteById = await import(file('app/api/admin/invites/[id]/route.js'));
 const report = await import(file('app/api/bookings/[id]/report/route.js'));
 const exportCsv = await import(file('app/api/admin/export/route.js'));
 const alerts = await import(file('app/api/admin/alerts/route.js'));
+const favorites = await import(file('app/api/favorites/route.js'));
 
 const ADMIN = { id: 1, role: 'admin', name: 'Admin' };
 const DEMO_ADMIN = { id: 2, role: 'admin', name: 'Demo', is_demo: true };
@@ -219,4 +220,26 @@ test('API eksporti CSV dhe njoftimet e adminit: 401, 403 për rolet e tjera dhe 
   assert.equal(rows.length, 1);
   assert.ok(!('email' in rows[0]));
   assert.ok(!/email/i.test(state.queries.at(-1)));
+});
+
+test('API të preferuarit: 401 pa hyrje, 403 për instruktorin dhe adminin, 400/404, sukses vetëm për kandidatin', async () => {
+  const fav = (body) => favorites.POST(json('/api/favorites', 'POST', body));
+  assert.equal((await fav({ instructorId: 20, favorite: true })).status, 401);
+  for (const u of [INSTRUKTOR, ADMIN]) {
+    state.user = u;
+    assert.equal((await fav({ instructorId: 20, favorite: true })).status, 403);
+  }
+  assert.equal(state.queries.length, 0);
+
+  state.user = KANDIDAT;
+  assert.equal((await fav({ instructorId: 'x', favorite: true })).status, 400);
+  assert.equal((await fav({ instructorId: 20, favorite: 'po' })).status, 400);
+  state.queue = [[]];
+  assert.equal((await fav({ instructorId: 99, favorite: true })).status, 404);
+  state.queue = [[{ '?column?': 1 }], []];
+  assert.deepEqual(await (await fav({ instructorId: 20, favorite: true })).json(), { instructorId: 20, favorite: true });
+  assert.ok(state.queries.at(-1).startsWith('INSERT INTO favorite_instructors'));
+  state.queue = [[{ '?column?': 1 }], []];
+  assert.equal((await fav({ instructorId: 20, favorite: false })).status, 200);
+  assert.ok(state.queries.at(-1).startsWith('DELETE FROM favorite_instructors'));
 });
