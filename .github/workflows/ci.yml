@@ -33,6 +33,8 @@ jobs:
           cache: npm
       # npm ci: instalon saktësisht versionet e package-lock.json
       - run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
       - name: Skema në databazën e testit (bosh)
         run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -q -f schema.sql
       - run: npm test
