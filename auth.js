@@ -1,3 +1,4 @@
+// @ts-check
 import NextAuth, { CredentialsSignin } from 'next-auth';
 import GitHub from 'next-auth/providers/github';
 import Google from 'next-auth/providers/google';
@@ -9,6 +10,7 @@ import { demoAllowed, demoBlockedReason } from '@/lib/demo';
 
 // Llogaritë demo (për Demo Day dhe testet E2E).
 // Aktivizohen vetëm në databazën demo – shih lib/demo.js.
+/** @type {Record<string, { id: string, name: string, role: string }>} */
 export const DEMO_ACCOUNTS = {
   kandidat: { id: 'kandidat-1', name: 'Blerta Hoxha', role: 'kandidat' },
   instruktor: { id: 'instruktor-1', name: 'Arben Gashi', role: 'instruktor' },
@@ -23,8 +25,10 @@ class UnverifiedEmail extends CredentialsSignin {
   code = 'unverified';
 }
 
+/** @type {Record<string, any>[]} */
 const providers = [];
 // trim(): hapësirat e ngjitura rastësisht në Vercel e prishin OAuth-in (404 te GitHub)
+/** @param {string} k */
 const env = (k) => process.env[k]?.trim();
 if (env('AUTH_GOOGLE_ID')) providers.push(Google({ clientId: env('AUTH_GOOGLE_ID'), clientSecret: env('AUTH_GOOGLE_SECRET') }));
 if (env('AUTH_GITHUB_ID')) providers.push(GitHub({ clientId: env('AUTH_GITHUB_ID'), clientSecret: env('AUTH_GITHUB_SECRET') }));
@@ -34,6 +38,7 @@ providers.push(
     id: 'email',
     name: 'Email',
     credentials: { email: {}, password: {} },
+    /** @param {Record<string, unknown>} credentials */
     async authorize({ email, password }) {
       const e = normalizeEmail(email);
       if (!e || !password) return null;
@@ -51,6 +56,7 @@ if (demoEnabled) {
       id: 'demo',
       name: 'Demo',
       credentials: { role: {} },
+      /** @param {{ role: string }} credentials */
       authorize: ({ role }) => DEMO_ACCOUNTS[role] ?? null,
     }),
   );
@@ -63,6 +69,7 @@ export const loginOptions = {
   demo: demoEnabled,
 };
 
+/** @param {{ provider: string, providerAccountId: string }} account */
 const authId = (account) => `${account.provider}:${account.providerAccountId}`;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -70,6 +77,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: '/hyr' },
   session: { strategy: 'jwt' },
   callbacks: {
+    /** @param {{ account?: { provider: string, providerAccountId: string } | null, user: Record<string, any>, profile?: Record<string, any> }} params */
     async signIn({ account, user, profile }) {
       if (!account?.providerAccountId) return false;
       const isDemo = account.provider === 'demo';
@@ -84,10 +92,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       `;
       return true;
     },
+    /** @param {{ token: Record<string, any>, account?: { provider: string, providerAccountId: string } | null }} params */
     async jwt({ token, account }) {
       if (account) token.authId = authId(account);
       return token;
     },
+    /** @param {{ session: import('next-auth').Session, token: Record<string, any> }} params */
     async session({ session, token }) {
       if (session.user) session.user.authId = token.authId;
       return session;

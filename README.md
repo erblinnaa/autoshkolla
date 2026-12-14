@@ -74,7 +74,7 @@ cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
 npm run dev                    # http://localhost:3000
 npm test                       # 78 teste (11 testet e databazës kërkojnë TEST_DATABASE_URL)
 npm run lint                   # ESLint (rregullat e Next.js)
-npm run typecheck              # TypeScript kontrollon tipet (JSDoc) te lib/validation, notify, ratelimitCore
+npm run typecheck              # TypeScript (strict) kontrollon tipet me JSDoc te i gjithë lib/ dhe auth.js
 ```
 
 **Databaza:** për databazë ekzistuese ekzekuto migrimet `migrations/002–012` me radhë.
