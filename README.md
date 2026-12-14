@@ -41,7 +41,7 @@ Instruktori nuk regjistrohet vetë: admini i dërgon **ftesë** (link personal, 
 | 11 | Njoftimet | `lib/notify.js`, `NotificationToggle.js` (kandidati: konfirmimi; instruktori: kërkesë e re) |
 | 12 | Validimi dhe siguria | `lib/validation.js`, trigger-at në `migrations/006–007`, `lib/ratelimit.js`, headerët në `next.config.js` |
 | 13 | Performanca | Lighthouse (mobile): Performance 100 · Best Practices 100 · SEO 100 · Accessibility 95 → rregulluar kontrasti |
-| 14 | Testimi dhe CI/CD | `tests/` (59 teste: 51 njësi + 8 integrimi me Postgres në CI), `.github/workflows/ci.yml`, deploy automatik në Vercel |
+| 14 | Testimi dhe CI/CD | `tests/` (68 teste: 57 njësi + 11 integrimi me Postgres në CI), `.github/workflows/ci.yml`, deploy automatik në Vercel |
 
 ---
 
@@ -59,8 +59,9 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 - **Ftesat:** në DB ruhet vetëm hash-i SHA-256 i token-it; pranimi është atomik (testuar me dy pranime paralele).
 - **Kufizimi i kërkesave:** login, regjistrimi, rezervimet, raportet dhe ftesat (tabela `rate_limits`, UPSERT atomik).
 - **Fjalëkalimet:** scrypt me salt; krahasim në kohë konstante.
+- **Verifikimi i email-it dhe "Harrova fjalëkalimin":** linke të njëpërdorimshme (24 orë / 1 orë), në databazë ruhet vetëm SHA-256 i token-it; përgjigje e njëjtë për çdo email (pa zbuluar llogaritë); 5 email në orë; linket ndërtohen nga domeni i aplikacionit, jo nga kërkesa (migrimi 012). Email-et dërgohen me Gmail (App Password).
 - **Demo i izoluar:** llogaritë demo punojnë vetëm kur `DEMO_MODE=true` dhe `DATABASE_IS_DEMO=true`, dhe vetëm në databazën demo. Admini demo vetëm shikon.
-- **Headerët:** `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS dhe CSP (Report-Only).
+- **Headerët:** `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS dhe CSP **bllokuese** (`Content-Security-Policy`).
 - Të gjitha vlerat SQL dërgohen si parametra (pa SQL injection).
 
 ---
@@ -71,11 +72,11 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 npm install
 cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
 npm run dev                    # http://localhost:3000
-npm test                       # 51 teste (8 testet e databazës kërkojnë TEST_DATABASE_URL)
+npm test                       # 57 teste (11 testet e databazës kërkojnë TEST_DATABASE_URL)
 npm run lint                   # ESLint (rregullat e Next.js)
 ```
 
-**Databaza:** për databazë ekzistuese ekzekuto migrimet `migrations/002–011` me radhë.
+**Databaza:** për databazë ekzistuese ekzekuto migrimet `migrations/002–012` me radhë.
 
 > ⚠️ **`schema.sql` është VETËM për databazë bosh.** Fillon me `DROP TABLE` dhe fshin të gjitha të dhënat. Mos e ekzekuto kurrë mbi databazë që përdoret.
 
@@ -89,6 +90,7 @@ Instalim i ri: `schema.sql` në një databazë bosh. Çdo migrim ka rollback-un 
 | `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | OAuth App në GitHub, callback `…/api/auth/callback/github` (opsionale) |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | OAuth në Google (opsionale) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Email-et e konfirmimit dhe të rikthimit të fjalëkalimit (opsionale; pa to llogaritë aktivizohen menjëherë) |
 | `DEMO_MODE`, `DATABASE_IS_DEMO` | `true` vetëm për databazën demo |
 | `ALLOW_DEMO_IN_PRODUCTION` | `true` vetëm në projektin demo në Vercel |
 
@@ -139,9 +141,8 @@ tests/                       node:test
 ## Kufizime të njohura
 
 - Njoftimet punojnë kur aplikacioni është i hapur (polling). Për njoftime me aplikacion të mbyllur duhet Web Push (VAPID).
-- CSP-ja është ende në modalitetin Report-Only; kalon në bllokuese pas testimit të plotë.
+- CSP-ja është bllokuese, por lejon ende `'unsafe-inline'` për skriptet (kërkesë e Next.js pa nonce); hapi i radhës është CSP me nonce.
 - Përmbajtja e teorisë: faktet e verifikuara janë nga ligjet zyrtare (Ligji 05/L-064). Pjesa tjetër mbetet *draft* derisa të lexohen udhëzimet administrative zyrtare. Pyetjet dhe fotot e Ministrisë nuk janë kopjuar.
-- Nuk ka ende verifikim të email-it gjatë regjistrimit.
 
 ---
 
