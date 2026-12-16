@@ -41,7 +41,7 @@ Instruktori nuk regjistrohet vetë: admini i dërgon **ftesë** (link personal, 
 | 11 | Njoftimet | `lib/notify.js`, `NotificationToggle.js` (kandidati: konfirmimi; instruktori: kërkesë e re) |
 | 12 | Validimi dhe siguria | `lib/validation.js`, trigger-at në `migrations/006–007`, `lib/ratelimit.js`, headerët në `next.config.js` |
 | 13 | Performanca | Lighthouse (mobile): Performance 100 · Best Practices 100 · SEO 100 · Accessibility 95 → rregulluar kontrasti |
-| 14 | Testimi dhe CI/CD | `tests/` (91 teste: 57 njësi, 21 për API-të, 13 integrimi me Postgres në CI, përfshirë zinxhirin e migrimeve 002–012), kontroll tipesh me JSDoc (`npm run typecheck`), `.github/workflows/ci.yml`, deploy automatik në Vercel |
+| 14 | Testimi dhe CI/CD | `tests/` (98 teste: 57 njësi, 28 për API-të (autorizimi i çdo roli në çdo API), 13 integrimi me Postgres në CI, përfshirë zinxhirin e migrimeve 002–012), kontroll tipesh me JSDoc (`npm run typecheck`), `.github/workflows/ci.yml`, deploy automatik në Vercel |
 
 ---
 
@@ -60,7 +60,7 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 - **Kufizimi i kërkesave:** login, regjistrimi, rezervimet, raportet dhe ftesat (tabela `rate_limits`, UPSERT atomik).
 - **Fjalëkalimet:** scrypt me salt; krahasim në kohë konstante.
 - **Verifikimi i email-it dhe "Harrova fjalëkalimin":** linke të njëpërdorimshme (24 orë / 1 orë), në databazë ruhet vetëm SHA-256 i token-it; përgjigje e njëjtë për çdo email (pa zbuluar llogaritë); 5 email në orë; linket ndërtohen nga domeni i aplikacionit, jo nga kërkesa (migrimi 012). Email-et dërgohen me Gmail (App Password).
-- **Demo i izoluar:** llogaritë demo punojnë vetëm kur `DEMO_MODE=true` dhe `DATABASE_IS_DEMO=true`, dhe vetëm në databazën demo. Admini demo vetëm shikon.
+- **Demo i izoluar:** llogaritë demo punojnë vetëm kur `DEMO_MODE=true` dhe `DATABASE_IS_DEMO=true`, dhe vetëm në databazën demo. Admini demo punon njësoj si admini real (rolet, orët, instruktori kryesor, ftesat, eksporti), por email-et fshihen, sepse demo është publik.
 - **Headerët:** `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS dhe CSP **bllokuese** (`Content-Security-Policy`).
 - Të gjitha vlerat SQL dërgohen si parametra (pa SQL injection).
 
@@ -72,7 +72,7 @@ Rregullat kryesore zbatohen **në databazë**, që të mbahen edhe kur dy kërke
 npm install
 cp .env.example .env.local     # plotëso vlerat (shih më poshtë)
 npm run dev                    # http://localhost:3000
-npm test                       # 78 teste (13 testet e databazës kërkojnë TEST_DATABASE_URL)
+npm test                       # 85 teste (13 testet e databazës kërkojnë TEST_DATABASE_URL)
 npm run lint                   # ESLint (rregullat e Next.js)
 npm run typecheck              # TypeScript (strict) kontrollon tipet me JSDoc te i gjithë lib/ dhe auth.js
 ```

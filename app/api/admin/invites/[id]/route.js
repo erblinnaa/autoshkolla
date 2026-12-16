@@ -6,7 +6,6 @@ import { parseId } from '@/lib/validation';
 export async function DELETE(_request, { params }) {
   const user = await getCurrentUser();
   if (user?.role !== 'admin') return Response.json({ error: 'Nuk ke qasje.' }, { status: 403 });
-  if (user.is_demo) return Response.json({ error: 'Llogaria demo nuk mund të bëjë ndryshime.' }, { status: 403 });
   const id = parseId((await params).id);
   if (!id) return Response.json({ error: 'ID e pavlefshme.' }, { status: 400 });
 

@@ -25,7 +25,7 @@ export default async function AdminPage() {
         (SELECT COUNT(*) FROM lesson_reports)::int AS done
     `,
     sql`
-      SELECT u.id, u.name, u.email, u.role, u.created_at, u.required_lessons, u.primary_instructor_id,
+      SELECT u.id, u.name, u.email, u.role, u.created_at, u.required_lessons,
         (SELECT COUNT(*) FROM lesson_reports r WHERE r.candidate_id = u.id)::int AS done
       FROM users u
       ORDER BY u.role, u.name
@@ -46,9 +46,9 @@ export default async function AdminPage() {
           <h1 className="title">Pasqyra e autoshkollës</h1>
           <p className="subtitle">{formatLongDate(new Date())} · {stats.done} orë praktike të përfunduara gjithsej.</p>
         </div>
-        {!user.is_demo && <a className="btn btn-sm btn-secondary" href="/api/admin/export" download>
+        <a className="btn btn-sm btn-secondary" href="/api/admin/export" download>
           <Icon name="bookings" size={16} /> Eksporto CSV
-        </a>}
+        </a>
       </div>
 
       <dl className="adm-stats">
@@ -60,11 +60,11 @@ export default async function AdminPage() {
       <div className="t-cols">
         <section className="t-main" aria-labelledby="adm-users">
           <div className="t-head"><h2 id="adm-users">Përdoruesit</h2></div>
-          <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} readOnly={user.is_demo} currentId={user.id} packages={LESSON_PACKAGES} />
+          <AdminUsers users={JSON.parse(JSON.stringify(user.is_demo ? users.map((u) => ({ ...u, email: u.email ? '•••@•••' : null })) : users))} maskedEmails={user.is_demo} currentId={user.id} packages={LESSON_PACKAGES} />
         </section>
         <aside className="t-side" aria-labelledby="adm-inv">
           <div className="t-head"><h2 id="adm-inv">Fto instruktor</h2></div>
-          <AdminInvites readOnly={user.is_demo} />
+          <AdminInvites />
         </aside>
       </div>
     </>

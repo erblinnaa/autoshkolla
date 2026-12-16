@@ -108,8 +108,8 @@ test('CSV mbron nga formula dhe thonjëza', () => {
   assert.equal(csvCell(null), '');
 });
 
-test('admini demo nuk mund të ndryshojë rolet', () => {
-  assert.equal(checkRoleChange({ id: 1, role: 'admin', is_demo: true }, 2, 'instruktor').httpStatus, 403);
+test('admini demo ndryshon rolet njësoj si admini real', () => {
+  assert.equal(checkRoleChange({ id: 1, role: 'admin', is_demo: true }, 2, 'instruktor').ok, true);
 });
 
 import { checkSlotChange, validateReport } from '../lib/validation.js';
@@ -154,7 +154,7 @@ import { checkRequiredLessons } from '../lib/validation.js';
 test('vetëm admini (jo demo) cakton orët 1–60 të kandidatit', () => {
   assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 15).value, 15);
   assert.equal(checkRequiredLessons({ id: 1, role: 'instruktor' }, 15).httpStatus, 403);
-  assert.equal(checkRequiredLessons({ id: 1, role: 'admin', is_demo: true }, 15).httpStatus, 403);
+  assert.equal(checkRequiredLessons({ id: 1, role: 'admin', is_demo: true }, 15).value, 15);
   assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 0).httpStatus, 400);
   assert.equal(checkRequiredLessons({ id: 1, role: 'admin' }, 99).httpStatus, 400);
 });
@@ -230,9 +230,9 @@ test('L3: instruktori me orë të planifikuara nuk bëhet kandidat; admini i fun
 import { checkInviteCreate, inviteStatus } from '../lib/validation.js';
 import { newInviteToken, hashInviteToken } from '../lib/invites.js';
 
-test('Ftesa: vetëm admini jo-demo krijon, email-i normalizohet', () => {
+test('Ftesa: vetëm admini krijon (edhe në demo), email-i normalizohet', () => {
   assert.equal(checkInviteCreate({ role: 'instruktor' }, 'a@b.com').httpStatus, 403);
-  assert.equal(checkInviteCreate({ role: 'admin', is_demo: true }, 'a@b.com').httpStatus, 403);
+  assert.equal(checkInviteCreate({ role: 'admin', is_demo: true }, 'a@b.com').ok, true);
   assert.equal(checkInviteCreate({ role: 'admin' }, 'jo-email').httpStatus, 400);
   assert.deepEqual(checkInviteCreate({ role: 'admin' }, '  Arben@Mail.COM ').value, 'arben@mail.com');
 });
@@ -279,7 +279,7 @@ test('Instruktori kryesor: zgjedhja në regjistrim (bosh = pa instruktor)', () =
 test('Instruktori kryesor: vetëm admini jo-demo e ndryshon', () => {
   assert.equal(checkPrimaryInstructor({ role: 'instruktor' }, 3).httpStatus, 403);
   assert.equal(checkPrimaryInstructor({ role: 'kandidat' }, 3).httpStatus, 403);
-  assert.equal(checkPrimaryInstructor({ role: 'admin', is_demo: true }, 3).httpStatus, 403);
+  assert.equal(checkPrimaryInstructor({ role: 'admin', is_demo: true }, 3).value, 3);
   assert.equal(checkPrimaryInstructor({ role: 'admin' }, 'x').httpStatus, 400);
   assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, 3), { ok: true, value: 3 });
   assert.deepEqual(checkPrimaryInstructor({ role: 'admin' }, null), { ok: true, value: null });

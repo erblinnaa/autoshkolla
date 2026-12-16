@@ -1,7 +1,7 @@
 // Teste për API-të e administratorit, ftesave, raporteve dhe të preferuarve: thirren funksionet e vërteta
 // të Next.js, ndërsa databaza dhe sesioni zëvendësohen me versione testi (pa Neon, pa internet).
-// Kontrollohet: pa hyrje (401), rol i gabuar ose llogari demo (403), payload i pavlefshëm (400),
-// objekti që nuk ekziston (404), konfliktet (409) dhe që emaili nuk del te llogaria demo.
+// Kontrollohet: pa hyrje (401), rol i gabuar (403), payload i pavlefshëm (400), objekti që nuk ekziston (404),
+// konfliktet (409), që admini demo punon si admini real dhe që email-et nuk dalin në demo.
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -51,7 +51,7 @@ const goodReport = { durationMin: 45, rating: 4, skills: ['parkimi'], notes: 'Mi
 
 beforeEach(() => { state.user = null; state.queue = []; state.queries = []; });
 
-test('API admin/users: ID e pavlefshme → 400, pa hyrje → 401, kandidati/instruktori/demo → 403 pa ndryshuar asgjë', async () => {
+test('API admin/users: ID e pavlefshme → 400, pa hyrje → 401, kandidati/instruktori → 403; admini demo punon si real', async () => {
   assert.equal((await patchUser('abc', { role: 'instruktor' })).status, 400);
   assert.equal((await patchUser(5, { role: 'instruktor' })).status, 401);
   for (const u of [KANDIDAT, INSTRUKTOR]) {
@@ -59,12 +59,15 @@ test('API admin/users: ID e pavlefshme → 400, pa hyrje → 401, kandidati/inst
     assert.equal((await patchUser(5, { requiredLessons: 20 })).status, 403);
     assert.equal((await patchUser(5, { primaryInstructorId: 20 })).status, 403);
   }
+  assert.equal(state.queries.length, 0);
+
   state.user = DEMO_ADMIN;
-  assert.equal((await patchUser(5, { requiredLessons: 20 })).status, 403);
-  assert.equal((await patchUser(5, { primaryInstructorId: 20 })).status, 403);
-  state.queue = [[{ role: 'kandidat', has_future_slots: false, admin_count: 1 }]];
-  assert.equal((await patchUser(5, { role: 'instruktor' })).status, 403);
-  assert.equal(state.queries.filter((q) => q.startsWith('UPDATE') || q.includes('INSERT')).length, 0);
+  state.queue = [[{ id: 5, required_lessons: 20 }]];
+  assert.equal((await patchUser(5, { requiredLessons: 20 })).status, 200);
+  state.queue = [[{ id: 5, primary_instructor_id: 20 }]];
+  assert.equal((await patchUser(5, { primaryInstructorId: 20 })).status, 200);
+  state.queue = [[{ role: 'kandidat', has_future_slots: false, admin_count: 1 }], [{}], [{ id: 5, role: 'instruktor' }]];
+  assert.equal((await patchUser(5, { role: 'instruktor' })).status, 200);
 });
 
 test('API admin/users: rolet – i panjohur 400, vetes 409, i fundit admin 409, me orë të ardhshme 409', async () => {
@@ -114,7 +117,7 @@ test('API admin/users: orët e kërkuara (1–60) dhe instruktori kryesor', asyn
   await assert.rejects(patchUser(10, { primaryInstructorId: 20 }));
 });
 
-test('API admin/invites: vetëm admini; demo nuk sheh email dhe nuk krijon/anulon ftesa', async () => {
+test('API admin/invites: vetëm admini; demo krijon/anulon ftesa, por nuk sheh email-et', async () => {
   assert.equal((await invites.GET()).status, 403);
   state.user = INSTRUKTOR;
   assert.equal((await invites.GET()).status, 403);
@@ -126,8 +129,10 @@ test('API admin/invites: vetëm admini; demo nuk sheh email dhe nuk krijon/anulo
   state.queue = [[row]];
   const demoRows = await (await invites.GET()).json();
   assert.equal(demoRows[0].email, '•••@•••');
-  assert.equal((await invites.POST(json('/api/admin/invites', 'POST', { email: 'a@b.com' }))).status, 403);
-  assert.equal((await inviteById.DELETE(null, params(1))).status, 403);
+  state.queue = [[], [], [{ ...row, id: 2, email: 'a@b.com' }]];
+  assert.equal((await invites.POST(json('/api/admin/invites', 'POST', { email: 'a@b.com' }))).status, 201);
+  state.queue = [[{ id: 1 }]];
+  assert.equal((await inviteById.DELETE(null, params(1))).status, 200);
 
   state.user = ADMIN;
   state.queue = [[row]];
@@ -197,14 +202,20 @@ test('API raporti i orës: të dhëna të pavlefshme 400, sukses 201, raport i d
   assert.equal((await postReport(5, goodReport)).status, 409);
 });
 
-test('API eksporti CSV dhe njoftimet e adminit: 401, 403 për rolet e tjera dhe demo, pa email te njoftimet', async () => {
+test('API eksporti CSV dhe njoftimet e adminit: 401, 403 për rolet e tjera; demo eksporton pa email', async () => {
   assert.equal((await exportCsv.GET()).status, 401);
   assert.equal((await alerts.GET()).status, 401);
   state.user = KANDIDAT;
   assert.equal((await exportCsv.GET()).status, 403);
   assert.equal((await alerts.GET()).status, 403);
+  const exportRow = { id: 1, koha: '2026-12-20 10:00', duration_min: 45, category: 'B', meeting_point: 'Qendra',
+    instruktori: 'Arben', kandidati: 'Blerta', email: 'blerta@shembull.com', status: 'konfirmuar', krijuar: '2026-12-14 09:00' };
   state.user = DEMO_ADMIN;
-  assert.equal((await exportCsv.GET()).status, 403);
+  state.queue = [[exportRow]];
+  const demoCsv = await exportCsv.GET();
+  assert.equal(demoCsv.status, 200);
+  const demoText = await demoCsv.text();
+  assert.ok(demoText.includes('•••@•••') && !demoText.includes('blerta@shembull.com'));
 
   state.user = ADMIN;
   state.queue = [[{ id: 1, koha: '2026-12-20 10:00', duration_min: 45, category: 'B', meeting_point: 'Qendra',
